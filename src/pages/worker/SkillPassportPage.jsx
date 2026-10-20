@@ -122,7 +122,7 @@ const SkillPassportPage = () => {
                   <QrCode size={80} className="text-slate-900" />
                 </div>
                 <span className="text-[10px] text-emerald-200 font-mono">স্ক্যান করে সততা যাচাই করুন</span>
-                <span className="text-xs font-bold text-emerald-400 mt-1">✓ অফিসিয়াল রেকর্ড</span>
+                <span className="text-xs font-bold text-emerald-400 mt-1">অফিসিয়াল রেকর্ড</span>
               </div>
             </div>
 

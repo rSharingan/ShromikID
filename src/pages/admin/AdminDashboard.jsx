@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Badge, LogoIcon } from '../../components/common';
+import { Badge, LogoIcon } from '../../components/common';
 import {
   LayoutDashboard,
   Users,
@@ -8,7 +8,6 @@ import {
   Briefcase,
   FileCheck,
   ShieldCheck,
-  HelpCircle,
   BarChart3,
   Settings,
   LogOut,
@@ -17,22 +16,18 @@ import {
   TrendingUp,
   Activity,
   CheckCircle2,
-  AlertTriangle,
   FileSpreadsheet,
-  ArrowUpRight,
   Database,
   Server,
-  Lock,
   ChevronRight,
-  Filter,
   Eye,
   Check,
-  X,
-  Sparkles,
   RotateCcw,
+  MessageSquareQuote,
+  Star,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { adminService } from '../../services/api';
+import { adminService, experiencesService } from '../../services/api';
 import { toBengaliNumber } from '../../utils/formatters';
 
 const AdminDashboard = () => {
@@ -46,68 +41,43 @@ const AdminDashboard = () => {
   const [successToast, setSuccessToast] = useState('');
 
   const [statsData, setStatsData] = useState({
-    totalWorkers: 12850,
-    totalEmployers: 1240,
-    verifiedWorkers: 11920,
-    pendingVerification: 148,
-    activeJobs: 342,
-    totalApplications: 5820,
+    totalWorkers: 0,
+    totalEmployers: 0,
+    verifiedWorkers: 0,
+    pendingVerification: 0,
+    activeJobs: 0,
+    totalApplications: 0,
+    pendingExperiences: 0,
   });
+  const [monthlyTrends, setMonthlyTrends] = useState([]);
+  const [occupationDistribution, setOccupationDistribution] = useState([]);
+  const [divisionDistribution, setDivisionDistribution] = useState([]);
+  const [pendingExperiences, setPendingExperiences] = useState([]);
 
-  // Verification queue mock/live data
-  const [pendingWorkers, setPendingWorkers] = useState([
-    {
-      id: 'SHR-W-2026-000201',
-      name: 'মো. রহিম উদ্দিন',
-      occupation: 'সিনিয়র ইন্ডাস্ট্রিয়াল ইলেকট্রিশিয়ান',
-      district: 'ঢাকা',
-      nidStatus: '১০০% ম্যাচ',
-      submittedAt: '১০ মিনিট আগে',
-      initials: 'র',
-      avatarBg: 'from-emerald-500 to-teal-700',
-    },
-    {
-      id: 'SHR-W-2026-000202',
-      name: 'মোসা. করিমা বেগম',
-      occupation: 'মাস্টার ট্রেইলার ও স্যাম্পল মেকার',
-      district: 'চট্টগ্রাম',
-      nidStatus: '১০০% ম্যাচ',
-      submittedAt: '২৫ মিনিট আগে',
-      initials: 'ক',
-      avatarBg: 'from-purple-500 to-indigo-700',
-    },
-    {
-      id: 'SHR-W-2026-000203',
-      name: 'আবুল হোসেন',
-      occupation: 'মাস্টার প্লাম্বার ও হাইড্রো পাইপফিটার',
-      district: 'সিলেট',
-      nidStatus: '১০০% ম্যাচ',
-      submittedAt: '১ ঘণ্টা আগে',
-      initials: 'আ',
-      avatarBg: 'from-blue-500 to-cyan-700',
-    },
-    {
-      id: 'SHR-W-2026-000204',
-      name: 'মোঃ সাইফুল ইসলাম',
-      occupation: 'হেভি ভেহিক্যাল ও ক্রেন ড্রাইভার',
-      district: 'খুলনা',
-      nidStatus: 'যাচাইযোগ্য',
-      submittedAt: '২ ঘণ্টা আগে',
-      initials: 'স',
-      avatarBg: 'from-amber-500 to-orange-700',
-    },
-  ]);
+  const [pendingWorkers, setPendingWorkers] = useState([]);
+  const [pendingEmployers, setPendingEmployers] = useState([]);
 
   const fetchDashboardData = async () => {
     setLoading(true);
     try {
-      const res = await adminService.getStats();
+      const [res, experienceResponse, verificationResponse] = await Promise.all([
+        adminService.getStats(),
+        experiencesService.getPending(),
+        adminService.getVerificationQueue(),
+      ]);
       if (res.success && res.data && res.data.stats) {
         setStatsData((prev) => ({
           ...prev,
           ...res.data.stats,
         }));
+        setMonthlyTrends(res.data.monthlyTrends || []);
+        setOccupationDistribution(res.data.occupationDistribution || []);
+        setDivisionDistribution(res.data.divisionDistribution || []);
       }
+      setPendingExperiences(experienceResponse.data || []);
+      const pendingUsers = verificationResponse.data || [];
+      setPendingWorkers(pendingUsers.filter((pendingUser) => pendingUser.role === 'worker'));
+      setPendingEmployers(pendingUsers.filter((pendingUser) => pendingUser.role === 'employer'));
     } catch (err) {
       console.warn('Live admin stats loaded with defaults:', err.message);
     } finally {
@@ -116,39 +86,82 @@ const AdminDashboard = () => {
   };
 
   useEffect(() => {
-    fetchDashboardData();
+    const initialFetch = window.setTimeout(fetchDashboardData, 0);
+    return () => window.clearTimeout(initialFetch);
   }, []);
 
   const [lastVerifiedItem, setLastVerifiedItem] = useState(null);
 
-  const handleQuickVerify = (id) => {
-    const itemToVerify = pendingWorkers.find((w) => w.id === id);
+  const handleQuickVerify = async (id, role) => {
+    const source = role === 'employer' ? pendingEmployers : pendingWorkers;
+    const itemToVerify = source.find((item) => item.id === id);
+    if (!itemToVerify) return;
     setActionLoading(id);
-    setTimeout(() => {
-      setLastVerifiedItem(itemToVerify);
-      setPendingWorkers((prev) => prev.filter((w) => w.id !== id));
+    try {
+      await adminService.updateVerification(id, 'verified');
+      setLastVerifiedItem({ ...itemToVerify, role });
+      if (role === 'employer') {
+        setPendingEmployers((prev) => prev.filter((employer) => employer.id !== id));
+      } else {
+        setPendingWorkers((prev) => prev.filter((worker) => worker.id !== id));
+      }
       setStatsData((prev) => ({
         ...prev,
-        verifiedWorkers: prev.verifiedWorkers + 1,
+        verifiedWorkers: prev.verifiedWorkers + (role === 'worker' ? 1 : 0),
         pendingVerification: Math.max(0, prev.pendingVerification - 1),
       }));
-      setActionLoading(null);
-      setSuccessToast('শ্রমিক আইডি সফলভাবে অনুমোদিত ও যাচাইকৃত হয়েছে!');
+      setSuccessToast(role === 'worker' ? 'শ্রমিক অ্যাকাউন্ট অনুমোদিত হয়েছে।' : 'কোম্পানি অ্যাকাউন্ট অনুমোদিত হয়েছে।');
       setTimeout(() => setSuccessToast(''), 5000);
-    }, 500);
+    } catch (error) {
+      setSuccessToast(error.message || 'অ্যাকাউন্ট অনুমোদন করা যায়নি।');
+      setTimeout(() => setSuccessToast(''), 5000);
+    } finally {
+      setActionLoading(null);
+    }
   };
 
-  const handleUndoQuickVerify = () => {
+  const handleUndoQuickVerify = async () => {
     if (!lastVerifiedItem) return;
-    setPendingWorkers((prev) => [lastVerifiedItem, ...prev]);
-    setStatsData((prev) => ({
-      ...prev,
-      verifiedWorkers: Math.max(0, prev.verifiedWorkers - 1),
-      pendingVerification: prev.pendingVerification + 1,
-    }));
-    setLastVerifiedItem(null);
-    setSuccessToast('ভেরিফিকেশন সফলভাবে পূর্বাবস্থায় ফিরিয়ে আনা হয়েছে!');
-    setTimeout(() => setSuccessToast(''), 4000);
+    setActionLoading(lastVerifiedItem.id);
+    try {
+      await adminService.updateVerification(lastVerifiedItem.id, 'pending');
+      if (lastVerifiedItem.role === 'employer') {
+        setPendingEmployers((prev) => [lastVerifiedItem, ...prev]);
+      } else {
+        setPendingWorkers((prev) => [lastVerifiedItem, ...prev]);
+      }
+      setStatsData((prev) => ({
+        ...prev,
+        verifiedWorkers: Math.max(0, prev.verifiedWorkers - (lastVerifiedItem.role === 'worker' ? 1 : 0)),
+        pendingVerification: prev.pendingVerification + 1,
+      }));
+      setLastVerifiedItem(null);
+      setSuccessToast('অ্যাকাউন্টটি আবার পর্যালোচনার জন্য অপেক্ষমাণ করা হয়েছে।');
+      setTimeout(() => setSuccessToast(''), 4000);
+    } catch (error) {
+      setSuccessToast(error.message || 'পরিবর্তনটি ফিরিয়ে আনা যায়নি।');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleExperienceReview = async (experienceId, status) => {
+    setActionLoading(experienceId);
+    try {
+      await experiencesService.updateStatus(experienceId, status);
+      setPendingExperiences((current) => current.filter((experience) => experience.id !== experienceId));
+      setStatsData((current) => ({
+        ...current,
+        pendingExperiences: Math.max(0, current.pendingExperiences - 1),
+      }));
+      setSuccessToast(status === 'approved' ? 'অভিজ্ঞতা প্রকাশের জন্য অনুমোদিত হয়েছে।' : 'অভিজ্ঞতা প্রত্যাখ্যান করা হয়েছে।');
+      setTimeout(() => setSuccessToast(''), 4000);
+    } catch (error) {
+      setSuccessToast(error.message || 'অভিজ্ঞতার অবস্থা পরিবর্তন করা যায়নি।');
+      setTimeout(() => setSuccessToast(''), 4000);
+    } finally {
+      setActionLoading(null);
+    }
   };
 
   const handleLogout = () => {
@@ -238,33 +251,51 @@ const AdminDashboard = () => {
   ];
 
   // Monthly trend chart data points
-  const chartPoints = [
-    { month: 'এপ্রিল', workers: 840, jobs: 120, x: 50, yWorkers: 150, yJobs: 180 },
-    { month: 'মে', workers: 1250, jobs: 180, x: 130, yWorkers: 120, yJobs: 160 },
-    { month: 'জুন', workers: 1900, jobs: 240, x: 210, yWorkers: 90, yJobs: 140 },
-    { month: 'জুলাই', workers: 2450, jobs: 310, x: 290, yWorkers: 60, yJobs: 110 },
-    { month: 'আগস্ট', workers: 3100, jobs: 390, x: 370, yWorkers: 40, yJobs: 90 },
-    { month: 'সেপ্টেম্বর', workers: 3850, jobs: 480, x: 450, yWorkers: 20, yJobs: 70 },
-  ];
+  const visibleTrends = monthlyTrends.slice(timeRange === '6m' ? -6 : -12);
+  const chartPoints = visibleTrends.map((point, index) => {
+    const maxIndex = Math.max(visibleTrends.length - 1, 1);
+    const workerMax = Math.max(...visibleTrends.map((trend) => trend.workers), 1);
+    const jobMax = Math.max(...visibleTrends.map((trend) => trend.jobs), 1);
+    return {
+      ...point,
+      x: 30 + (index / maxIndex) * 440,
+      yWorkers: 170 - (point.workers / workerMax) * 140,
+      yJobs: 170 - (point.jobs / jobMax) * 140,
+    };
+  });
+  const workerLine = chartPoints.map((point) => `${point.x},${point.yWorkers}`).join(' ');
+  const jobLine = chartPoints.map((point) => `${point.x},${point.yJobs}`).join(' ');
+  const workerArea = chartPoints.length ? `${chartPoints[0].x},200 ${workerLine} ${chartPoints[chartPoints.length - 1].x},200` : '';
 
-  // Sector distribution breakdown
-  const sectorData = [
-    { name: 'ইলেকট্রিক্যাল ও পাওয়ার', count: '৩,৪৫০', percentage: 28, color: 'bg-emerald-500', barBg: 'from-emerald-500 to-teal-400' },
-    { name: 'নির্মাণ ও রাজমিস্ত্রি', count: '৩,১০০', percentage: 25, color: 'bg-teal-500', barBg: 'from-teal-500 to-cyan-400' },
-    { name: 'দর্জি ও তৈরি পোশাক', count: '২,২০০', percentage: 18, color: 'bg-blue-500', barBg: 'from-blue-500 to-indigo-400' },
-    { name: 'ড্রাইভার ও হেভি ভেহিকেল', count: '১,৮৫০', percentage: 15, color: 'bg-amber-500', barBg: 'from-amber-500 to-orange-400' },
-    { name: 'প্লাম্বিং ও স্যানিটারি', count: '১,২৫০', percentage: 10, color: 'bg-purple-500', barBg: 'from-purple-500 to-pink-400' },
-    { name: 'অন্যান্য কারিগরি কাজ', count: '৫০০', percentage: 4, color: 'bg-slate-500', barBg: 'from-slate-500 to-slate-400' },
+  const sectorColors = [
+    'from-emerald-500 to-teal-400',
+    'from-teal-500 to-cyan-400',
+    'from-blue-500 to-indigo-400',
+    'from-amber-500 to-orange-400',
+    'from-rose-500 to-pink-400',
+    'from-slate-500 to-slate-400',
   ];
+  const sectorData = occupationDistribution.map((sector, index) => ({
+    ...sector,
+    barBg: sectorColors[index % sectorColors.length],
+  }));
 
-  // Regional division breakdown
-  const divisionData = [
-    { name: 'ঢাকা বিভাগ', workers: '৫,৬০০ জন', percentage: 44, color: 'bg-emerald-400' },
-    { name: 'চট্টগ্রাম বিভাগ', workers: '৩,২০০ জন', percentage: 25, color: 'bg-teal-400' },
-    { name: 'সিলেট বিভাগ', workers: '১,৬৫০ জন', percentage: 13, color: 'bg-cyan-400' },
-    { name: 'খুলনা বিভাগ', workers: '১,৩০০ জন', percentage: 10, color: 'bg-blue-400' },
-    { name: 'রাজশাহী ও অন্যান্য', workers: '১,১০০ জন', percentage: 8, color: 'bg-indigo-400' },
-  ];
+  const divisionNames = {
+    Dhaka: 'ঢাকা বিভাগ',
+    Chittagong: 'চট্টগ্রাম বিভাগ',
+    Sylhet: 'সিলেট বিভাগ',
+    Khulna: 'খুলনা বিভাগ',
+    Rajshahi: 'রাজশাহী বিভাগ',
+    Barisal: 'বরিশাল বিভাগ',
+    Rangpur: 'রংপুর বিভাগ',
+    Mymensingh: 'ময়মনসিংহ বিভাগ',
+  };
+  const divisionColors = ['bg-emerald-400', 'bg-teal-400', 'bg-cyan-400', 'bg-blue-400', 'bg-amber-400'];
+  const divisionData = divisionDistribution.map((division, index) => ({
+    ...division,
+    name: divisionNames[division.name] || division.name,
+    color: divisionColors[index % divisionColors.length],
+  }));
 
   return (
     <div className="flex h-screen bg-[#0b0f19] text-slate-100 font-sans overflow-hidden">
@@ -462,7 +493,7 @@ const AdminDashboard = () => {
                 <div>
                   <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider">
                     <BarChart3 size={16} />
-                    <span>গ্রাফিক্যাল ট্রেন্ড অ্যানালাইসিস</span>
+                    <span>ডাটাবেজভিত্তিক ট্রেন্ড অ্যানালাইসিস</span>
                   </div>
                   <h3 className="text-lg font-extrabold text-white mt-1">
                     মাসিক শ্রমিক রেজিস্ট্রেশন ও সার্কুলার প্রবৃদ্ধি
@@ -498,11 +529,11 @@ const AdminDashboard = () => {
               <div className="flex items-center gap-6 text-xs font-bold">
                 <div className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
-                  <span className="text-slate-300">নতুন নিবন্ধিত শ্রমিক (সবুজ রেখা)</span>
+                    <span className="text-slate-300">নতুন নিবন্ধিত শ্রমিক</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full bg-cyan-400 shadow-sm shadow-cyan-400/50" />
-                  <span className="text-slate-300">কাজের সার্কুলার (সায়ান রেখা)</span>
+                    <span className="text-slate-300">কাজের সার্কুলার</span>
                 </div>
               </div>
 
@@ -526,10 +557,7 @@ const AdminDashboard = () => {
                   <line x1="0" y1="150" x2="500" y2="150" stroke="#1e293b" strokeDasharray="3 3" />
 
                   {/* Area fill for Workers */}
-                  <polygon
-                    points="50,150 130,120 210,90 290,60 370,40 450,20 450,200 50,200"
-                    fill="url(#emeraldGradient)"
-                  />
+                  {chartPoints.length > 1 && <polygon points={workerArea} fill="url(#emeraldGradient)" />}
 
                   {/* Line for Workers */}
                   <polyline
@@ -538,7 +566,7 @@ const AdminDashboard = () => {
                     strokeWidth="3.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    points="50,150 130,120 210,90 290,60 370,40 450,20"
+                    points={workerLine}
                   />
 
                   {/* Line for Jobs */}
@@ -549,7 +577,7 @@ const AdminDashboard = () => {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeDasharray="4 2"
-                    points="50,180 130,160 210,140 290,110 370,90 450,70"
+                    points={jobLine}
                   />
 
                   {/* Interactive Nodes */}
@@ -587,6 +615,12 @@ const AdminDashboard = () => {
                   ))}
                 </svg>
 
+                {chartPoints.length === 0 && (
+                  <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-400">
+                    চার্ট দেখাতে এখনো পর্যাপ্ত নিবন্ধন বা সার্কুলার নেই।
+                  </div>
+                )}
+
                 {/* Floating Interactive Tooltip */}
                 {activeChartPoint && (
                   <div
@@ -614,17 +648,17 @@ const AdminDashboard = () => {
                   <h3 className="text-base font-extrabold text-white">খাতভিত্তিক শ্রমিক বণ্টন</h3>
                   <p className="text-xs text-slate-400">শীর্ষ ৬ টি কারিগরি পেশা</p>
                 </div>
-                <Badge variant="outline" className="text-emerald-400 border-emerald-500/40 text-[10px]">
-                  ১০০% লাইভ
+                  <Badge variant="outline" className="text-emerald-400 border-emerald-500/40 text-[10px]">
+                  ডাটাবেজ
                 </Badge>
               </div>
 
               <div className="space-y-3.5">
-                {sectorData.map((sec, idx) => (
+                {sectorData.length ? sectorData.map((sec, idx) => (
                   <div key={idx} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-300 font-semibold">{sec.name}</span>
-                      <span className="font-bold text-white">{sec.count} জন ({toBengaliNumber(sec.percentage)}%)</span>
+                      <span className="font-bold text-white">{toBengaliNumber(sec.count)} জন ({toBengaliNumber(sec.percentage)}%)</span>
                     </div>
                     <div className="w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-800">
                       <div
@@ -633,7 +667,7 @@ const AdminDashboard = () => {
                       />
                     </div>
                   </div>
-                ))}
+                )) : <p className="py-8 text-center text-xs text-slate-400">পেশাভিত্তিক তথ্য এখনো নেই।</p>}
               </div>
             </div>
           </div>
@@ -677,27 +711,25 @@ const AdminDashboard = () => {
                       className="p-4 bg-slate-900/80 hover:bg-slate-900 rounded-2xl border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all"
                     >
                       <div className="flex items-center gap-3.5">
-                        <div
-                          className={`w-11 h-11 rounded-2xl bg-gradient-to-tr ${worker.avatarBg} flex items-center justify-center text-white font-black text-base shadow-md`}
-                        >
-                          {worker.initials}
+                        <div className="w-11 h-11 rounded-2xl bg-emerald-900 flex items-center justify-center text-white font-black text-base shadow-md">
+                          {worker.name?.slice(0, 1) || 'শ'}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
                             <h4 className="font-bold text-white text-sm">{worker.name}</h4>
                             <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">
-                              {worker.nidStatus}
+                              যাচাই অপেক্ষমাণ
                             </span>
                           </div>
                           <p className="text-xs text-slate-400 mt-0.5">
-                            {worker.occupation} • {worker.district} জেলা • <span className="text-slate-500">{worker.submittedAt}</span>
+                            {worker.workerProfile?.occupation || 'পেশা যোগ হয়নি'} • {worker.workerProfile?.district || 'অবস্থান যোগ হয়নি'} • <span className="text-slate-500">{worker.id}</span>
                           </p>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2 w-full sm:w-auto">
                         <button
-                          onClick={() => handleQuickVerify(worker.id)}
+                          onClick={() => handleQuickVerify(worker.id, 'worker')}
                           disabled={actionLoading === worker.id}
                           className="flex-1 sm:flex-initial px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20 transition-all active:scale-95 disabled:opacity-50"
                         >
@@ -730,11 +762,11 @@ const AdminDashboard = () => {
               </div>
 
               <div className="space-y-4">
-                {divisionData.map((div, i) => (
+                {divisionData.length ? divisionData.map((div, i) => (
                   <div key={i} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-200 font-bold">{div.name}</span>
-                      <span className="text-slate-400">{div.workers} ({toBengaliNumber(div.percentage)}%)</span>
+                      <span className="text-slate-400">{toBengaliNumber(div.count)} জন ({toBengaliNumber(div.percentage)}%)</span>
                     </div>
                     <div className="w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-800">
                       <div
@@ -743,7 +775,7 @@ const AdminDashboard = () => {
                       />
                     </div>
                   </div>
-                ))}
+                )) : <p className="py-8 text-center text-xs text-slate-400">বিভাগভিত্তিক তথ্য এখনো নেই।</p>}
               </div>
 
               <div className="pt-3 border-t border-slate-800">
@@ -756,6 +788,90 @@ const AdminDashboard = () => {
               </div>
             </div>
           </div>
+
+          <section className="bg-[#131b2e] border border-slate-800 rounded-3xl p-6 shadow-xl space-y-5">
+            <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <div className="flex items-center gap-2 text-blue-300 text-xs font-bold uppercase tracking-wider">
+                  <Building2 size={16} />
+                  <span>প্রতিষ্ঠান যাচাইকরণ</span>
+                </div>
+                <h3 className="text-lg font-extrabold text-white mt-1">অনুমোদনের অপেক্ষায় থাকা কোম্পানি</h3>
+              </div>
+              <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300">
+                {toBengaliNumber(pendingEmployers.length)} অপেক্ষমাণ
+              </span>
+            </div>
+            {pendingEmployers.length === 0 ? (
+              <p className="py-6 text-center text-sm text-slate-400">পর্যালোচনার জন্য কোনো কোম্পানি আবেদন নেই।</p>
+            ) : (
+              <div className="space-y-3">
+                {pendingEmployers.map((employer) => (
+                  <article key={employer.id} className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-white">{employer.employerProfile?.companyName || employer.name}</h4>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {employer.employerProfile?.contactPerson || employer.name} · {employer.email || employer.phone} · {employer.employerProfile?.district || 'অবস্থান যোগ হয়নি'}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">ট্রেড লাইসেন্স: {employer.employerProfile?.tradeLicenseNo || 'তথ্য জমা হয়নি'} · {employer.id}</p>
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                      <button onClick={() => handleQuickVerify(employer.id, 'employer')} disabled={actionLoading === employer.id} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-600 disabled:opacity-50">
+                        {actionLoading === employer.id ? 'অনুমোদন হচ্ছে...' : 'কোম্পানি অনুমোদন'}
+                      </button>
+                      <button onClick={() => navigate('/admin/employers')} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-bold text-slate-300 hover:bg-slate-800">
+                        বিস্তারিত
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="bg-[#131b2e] border border-slate-800 rounded-3xl p-6 shadow-xl space-y-5">
+            <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+                  <MessageSquareQuote size={16} />
+                  <span>কমিউনিটি অভিজ্ঞতা</span>
+                </div>
+                <h3 className="text-lg font-extrabold text-white mt-1">প্রকাশের জন্য অপেক্ষমাণ গল্প</h3>
+              </div>
+              <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300">
+                {toBengaliNumber(pendingExperiences.length)} অপেক্ষমাণ
+              </span>
+            </div>
+
+            {pendingExperiences.length === 0 ? (
+              <p className="py-6 text-center text-sm text-slate-400">পর্যালোচনার জন্য কোনো গল্প নেই।</p>
+            ) : (
+              <div className="space-y-3">
+                {pendingExperiences.map((experience) => (
+                  <article key={experience.id} className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+                    <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="font-bold text-white">{experience.headline}</h4>
+                          <span className="inline-flex items-center gap-1 text-xs text-amber-300"><Star size={13} fill="currentColor" />{experience.rating}/5</span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-400">{experience.user?.name} · {experience.occupation}{experience.organization ? ` · ${experience.organization}` : ''}</p>
+                        <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-300">{experience.story}</p>
+                      </div>
+                      <div className="flex shrink-0 gap-2">
+                        <button onClick={() => handleExperienceReview(experience.id, 'approved')} disabled={actionLoading === experience.id} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-600 disabled:opacity-50">
+                          অনুমোদন
+                        </button>
+                        <button onClick={() => handleExperienceReview(experience.id, 'rejected')} disabled={actionLoading === experience.id} className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 disabled:opacity-50">
+                          প্রত্যাখ্যান
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
 
           {/* ======================================================== */}
           {/* 6. SYSTEM HEALTH & TELEMETRY MONITOR                     */}

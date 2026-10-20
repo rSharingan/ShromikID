@@ -12,6 +12,7 @@ export const getAdminStats = async (req, res) => {
       pendingVerification,
       activeJobs,
       totalApplications,
+      pendingExperiences,
     ] = await Promise.all([
       prisma.user.count({ where: { role: 'worker' } }),
       prisma.user.count({ where: { role: 'employer' } }),
@@ -19,7 +20,61 @@ export const getAdminStats = async (req, res) => {
       prisma.user.count({ where: { verificationStatus: 'pending' } }),
       prisma.job.count({ where: { status: 'active' } }),
       prisma.application.count(),
+      prisma.experienceStory.count({ where: { status: 'pending' } }),
     ]);
+
+    const currentMonth = new Date();
+    const firstMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 11, 1);
+    const [workerRegistrations, jobPostings, occupationGroups, divisionGroups] = await Promise.all([
+      prisma.user.findMany({
+        where: { role: 'worker', createdAt: { gte: firstMonth } },
+        select: { createdAt: true },
+      }),
+      prisma.job.findMany({
+        where: { createdAt: { gte: firstMonth } },
+        select: { createdAt: true },
+      }),
+      prisma.workerProfile.groupBy({
+        by: ['occupation'],
+        where: { occupation: { not: null } },
+        _count: { _all: true },
+        orderBy: { _count: { occupation: 'desc' } },
+        take: 6,
+      }),
+      prisma.workerProfile.groupBy({
+        by: ['division'],
+        where: { division: { not: null } },
+        _count: { _all: true },
+        orderBy: { _count: { division: 'desc' } },
+        take: 5,
+      }),
+    ]);
+
+    const occupationDistribution = occupationGroups.map(({ occupation, _count }) => ({
+      name: occupation,
+      count: _count._all,
+      percentage: totalWorkers ? Math.round((_count._all / totalWorkers) * 100) : 0,
+    }));
+    const divisionDistribution = divisionGroups.map(({ division, _count }) => ({
+      name: division,
+      count: _count._all,
+      percentage: totalWorkers ? Math.round((_count._all / totalWorkers) * 100) : 0,
+    }));
+
+    const monthlyTrends = Array.from({ length: 12 }, (_, index) => {
+      const monthDate = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 11 + index, 1);
+      const key = `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, '0')}`;
+      const countMonth = (records) => records.filter(({ createdAt }) =>
+        `${createdAt.getFullYear()}-${String(createdAt.getMonth() + 1).padStart(2, '0')}` === key
+      ).length;
+
+      return {
+        key,
+        month: monthDate.toLocaleDateString('bn-BD', { month: 'short' }),
+        workers: countMonth(workerRegistrations),
+        jobs: countMonth(jobPostings),
+      };
+    });
 
     const recentActivities = await prisma.notification.findMany({
       take: 10,
@@ -39,7 +94,11 @@ export const getAdminStats = async (req, res) => {
           pendingVerification,
           activeJobs,
           totalApplications,
+          pendingExperiences,
         },
+        monthlyTrends,
+        occupationDistribution,
+        divisionDistribution,
         recentActivities,
       },
     });
@@ -77,7 +136,11 @@ export const getVerificationQueue = async (req, res) => {
       orderBy: { createdAt: 'desc' },
     });
 
-    const sanitized = pendingUsers.map(({ passwordHash, ...rest }) => rest);
+    const sanitized = pendingUsers.map((user) => {
+      const safeUser = { ...user };
+      delete safeUser.passwordHash;
+      return safeUser;
+    });
 
     return res.status(200).json({
       success: true,
@@ -137,7 +200,8 @@ export const updateVerificationStatus = async (req, res) => {
       },
     });
 
-    const { passwordHash, ...sanitized } = updatedUser;
+    const sanitized = { ...updatedUser };
+    delete sanitized.passwordHash;
 
     return res.status(200).json({
       success: true,

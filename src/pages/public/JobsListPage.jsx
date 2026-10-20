@@ -1,12 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import PublicLayout from '../../components/layouts/PublicLayout';
-import { Button, Input, Select, JobCard, EmptyState, LoadingState } from '../../components/common';
-import { Search, MapPin, DollarSign, Filter, RefreshCw } from 'lucide-react';
+import { Button, Select, JobCard, EmptyState, LoadingState } from '../../components/common';
+import { Search, Filter, RefreshCw } from 'lucide-react';
 import { jobsService } from '../../services/api';
-import { jobs as fallbackJobs } from '../../data/jobs';
+import { getLocationSearchTerms, getSkillSearchTerms } from '../../lib/voiceIntent';
 
 const JobsListPage = () => {
+  const [searchParams] = useSearchParams();
+  const voiceLocation = searchParams.get('location') || '';
+  const voiceSkill = searchParams.get('skill') || '';
   const [searchTerm, setSearchTerm] = useState('');
   const [filters, setFilters] = useState({
     location: '',
@@ -14,11 +17,12 @@ const JobsListPage = () => {
     jobType: '',
   });
   const [allJobs, setAllJobs] = useState([]);
-  const [filteredJobs, setFilteredJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
-  const fetchJobs = async () => {
+  const fetchJobs = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const res = await jobsService.getJobs({
         search: searchTerm,
@@ -27,53 +31,48 @@ const JobsListPage = () => {
         employmentType: filters.jobType,
       });
 
-      if (res.success && res.data && res.data.length > 0) {
-        setAllJobs(res.data);
-        setFilteredJobs(res.data);
-      } else {
-        setAllJobs(fallbackJobs);
-        setFilteredJobs(fallbackJobs);
-      }
+      if (!res.success || !Array.isArray(res.data)) throw new Error('সার্কুলারের তথ্য পাওয়া যায়নি।');
+      setAllJobs(res.data);
     } catch (error) {
-      console.warn('Could not fetch from backend API, using local mock data:', error.message);
-      setAllJobs(fallbackJobs);
-      setFilteredJobs(fallbackJobs);
+      setLoadError(error.message || 'সার্কুলার লোড করা যায়নি। আবার চেষ্টা করুন।');
+      setAllJobs([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters.category, filters.jobType, filters.location, searchTerm]);
 
   useEffect(() => {
-    fetchJobs();
-  }, []);
+    const timeout = window.setTimeout(fetchJobs, 250);
+    return () => window.clearTimeout(timeout);
+  }, [fetchJobs]);
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
     const newFilters = { ...filters, [name]: value };
     setFilters(newFilters);
-    applyFilters(newFilters, searchTerm);
   };
 
-  const applyFilters = (activeFilters, query) => {
-    let results = allJobs.filter((job) => {
+  const filteredJobs = allJobs.filter((job) => {
       const company = job.company || job.employer?.employerProfile?.companyName || job.employer?.name || '';
       const location = job.location || job.district || '';
       const category = job.category || '';
       const jobType = job.jobType || job.employmentType || '';
+      const searchableJob = [job.title, job.description, ...(job.skills || [])].join(' ').toLocaleLowerCase('bn-BD');
 
       const matchesSearch =
-        !query ||
-        job.title.toLowerCase().includes(query.toLowerCase()) ||
-        company.toLowerCase().includes(query.toLowerCase());
-      const matchesLocation = !activeFilters.location || location === activeFilters.location;
-      const matchesCategory = !activeFilters.category || category === activeFilters.category;
-      const matchesJobType = !activeFilters.jobType || jobType === activeFilters.jobType;
+        !searchTerm ||
+        job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        company.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesLocation = !filters.location || location === filters.location;
+      const matchesCategory = !filters.category || category === filters.category;
+      const matchesJobType = !filters.jobType || jobType === filters.jobType;
+      const matchesVoiceLocation = !voiceLocation || getLocationSearchTerms(voiceLocation)
+        .some((term) => location.toLocaleLowerCase('bn-BD').includes(term.toLocaleLowerCase('bn-BD')));
+      const matchesVoiceSkill = !voiceSkill || getSkillSearchTerms(voiceSkill)
+        .some((term) => searchableJob.includes(term.toLocaleLowerCase('bn-BD')));
 
-      return matchesSearch && matchesLocation && matchesCategory && matchesJobType;
-    });
-
-    setFilteredJobs(results);
-  };
+      return matchesSearch && matchesLocation && matchesCategory && matchesJobType && matchesVoiceLocation && matchesVoiceSkill;
+  });
 
   const categories = [
     { value: '', label: 'সকল পেশা / ক্যাটাগরি' },
@@ -146,7 +145,6 @@ const JobsListPage = () => {
                       value={searchTerm}
                       onChange={(e) => {
                         setSearchTerm(e.target.value);
-                        applyFilters(filters, e.target.value);
                       }}
                       className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-emerald-500 focus:border-emerald-500"
                     />
@@ -184,7 +182,6 @@ const JobsListPage = () => {
                     onClick={() => {
                       setFilters({ location: '', category: '', jobType: '' });
                       setSearchTerm('');
-                      setFilteredJobs(allJobs);
                     }}
                     className="text-xs font-semibold text-slate-500 hover:text-red-600"
                   >
@@ -214,14 +211,13 @@ const JobsListPage = () => {
                 </div>
               ) : (
                 <EmptyState
-                  title="কোনো সার্কুলার পাওয়া যায়নি"
-                  description="আপনার ফিল্টার বা অনুসন্ধান শব্দ পরিবর্তন করে আবার চেষ্টা করুন।"
+                  title={loadError ? 'সার্কুলার লোড করা যায়নি' : 'কোনো সার্কুলার পাওয়া যায়নি'}
+                  description={loadError || 'আপনার ফিল্টার বা অনুসন্ধান শব্দ পরিবর্তন করে আবার চেষ্টা করুন।'}
                   action={
                     <Button
                       onClick={() => {
                         setFilters({ location: '', category: '', jobType: '' });
                         setSearchTerm('');
-                        setFilteredJobs(allJobs);
                       }}
                       className="bg-emerald-600 text-white rounded-full text-xs font-bold"
                     >

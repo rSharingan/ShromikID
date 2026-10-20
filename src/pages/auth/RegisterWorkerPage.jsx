@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import PublicLayout from '../../components/layouts/PublicLayout';
-import { Button, Input, Select, Card, ProgressBar, Badge, OtpVerificationModal } from '../../components/common';
-import { ArrowRight, ArrowLeft, CheckCircle2, User, MapPin, Briefcase, Award, Plus, Trash2, ShieldCheck, Smartphone } from 'lucide-react';
+import { Button, Card, OtpVerificationModal } from '../../components/common';
+import { ArrowRight, ArrowLeft, CheckCircle2, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 const RegisterWorkerPage = () => {
@@ -189,7 +189,7 @@ const RegisterWorkerPage = () => {
     setStep((prev) => Math.min(prev + 1, 6));
   };
 
-  const handleOtpSuccess = ({ phone, otp }) => {
+  const handleOtpSuccess = ({ otp }) => {
     setIsPhoneVerified(true);
     setVerifiedOtpCode(otp);
     setShowOtpModal(false);
@@ -230,8 +230,12 @@ const RegisterWorkerPage = () => {
       };
 
       const res = await register(payload);
-      if (res && res.success) {
+      if (res?.success && res.pendingApproval) {
+        navigate('/login', { replace: true, state: { notice: res.message } });
+      } else if (res?.success) {
         navigate('/worker/dashboard');
+      } else {
+        setErrors({ submit: res?.message || 'নিবন্ধন করতে সমস্যা হয়েছে।' });
       }
     } catch (err) {
       setErrors({ submit: err.message || 'নিবন্ধন করতে সমস্যা হয়েছে।' });
@@ -576,7 +580,7 @@ const RegisterWorkerPage = () => {
                             onClick={() => handleRemoveSkill(sk)}
                             className="text-emerald-600 hover:text-red-600"
                           >
-                            ✕
+                            <X size={14} aria-hidden="true" />
                           </button>
                         </span>
                       ))}
@@ -626,7 +630,7 @@ const RegisterWorkerPage = () => {
                           <p className="font-bold text-slate-900">{exp.role}</p>
                           <p className="text-slate-500">{exp.companyName}</p>
                         </div>
-                        <span className="text-emerald-600 font-bold">✓ সংরক্ষিত</span>
+                        <span className="text-emerald-600 font-bold">সংরক্ষিত</span>
                       </div>
                     ))}
                   </div>
@@ -731,7 +735,7 @@ const RegisterWorkerPage = () => {
                   loading={loading}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-lg shadow-emerald-600/30 px-6"
                 >
-                  রেজিস্ট্রেশন সম্পন্ন করুন ✓
+                  রেজিস্ট্রেশন সম্পন্ন করুন
                 </Button>
               )}
             </div>

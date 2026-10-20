@@ -1,7 +1,6 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/common';
-import { Home, ArrowLeft, Search } from 'lucide-react';
+import { Home, ArrowLeft, Briefcase, LockKeyhole, UserPlus } from 'lucide-react';
 
 const NotFoundPage = () => {
   const navigate = useNavigate();
@@ -33,25 +32,25 @@ const NotFoundPage = () => {
               onClick={() => navigate('/')}
               className="p-3 bg-slate-700 hover:bg-slate-600 rounded-xl text-slate-200 transition-colors"
             >
-              🏠 হোমপেজ
+              <Home size={15} className="inline mr-1" /> হোমপেজ
             </button>
             <button
               onClick={() => navigate('/jobs')}
               className="p-3 bg-slate-700 hover:bg-slate-600 rounded-xl text-slate-200 transition-colors"
             >
-              💼 সার্কুলার
+              <Briefcase size={15} className="inline mr-1" /> সার্কুলার
             </button>
             <button
               onClick={() => navigate('/login')}
               className="p-3 bg-slate-700 hover:bg-slate-600 rounded-xl text-slate-200 transition-colors"
             >
-              🔐 লগইন
+              <LockKeyhole size={15} className="inline mr-1" /> লগইন
             </button>
             <button
               onClick={() => navigate('/register')}
               className="p-3 bg-slate-700 hover:bg-slate-600 rounded-xl text-slate-200 transition-colors"
             >
-              ✍️ নিবন্ধন
+              <UserPlus size={15} className="inline mr-1" /> নিবন্ধন
             </button>
           </div>
         </div>

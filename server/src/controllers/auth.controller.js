@@ -7,7 +7,6 @@ import {
   isPhoneVerified,
   consumePhoneVerification,
   normalizeBdPhone,
-  toBanglaNumeral,
 } from '../services/sms.service.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'shramikid_super_secret_jwt_key_2026_bd_secure_token';
@@ -36,7 +35,7 @@ const signToken = (userId, role) => {
 export const login = async (req, res) => {
   try {
     const { email, phone, password, role } = req.body;
-    let identifier = (email || phone || '').trim();
+    const identifier = (email || phone || '').trim();
 
     if (!identifier || !password) {
       return res.status(400).json({
@@ -52,7 +51,7 @@ export const login = async (req, res) => {
     const user = await prisma.user.findFirst({
       where: {
         OR: [
-          { email: identifier },
+          { email: identifier.toLowerCase() },
           { phone: identifier },
           ...(normalizedPhone ? [{ phone: normalizedPhone }] : []),
         ],
@@ -93,8 +92,20 @@ export const login = async (req, res) => {
       });
     }
 
+    if (user.role !== 'admin' && user.verificationStatus !== 'verified') {
+      consumePhoneVerification(normalizedPhone);
+      return res.status(403).json({
+        success: false,
+        code: 'ACCOUNT_NOT_APPROVED',
+        message: user.verificationStatus === 'rejected'
+          ? 'আপনার অ্যাকাউন্ট অনুমোদিত হয়নি। সহায়তার জন্য যোগাযোগ করুন।'
+          : 'আপনার অ্যাকাউন্ট অ্যাডমিন পর্যালোচনার অপেক্ষায় আছে। অনুমোদনের পর লগইন করতে পারবেন।',
+      });
+    }
+
     const token = signToken(user.id, user.role);
-    const { passwordHash, ...sanitizedUser } = user;
+    const sanitizedUser = { ...user };
+    delete sanitizedUser.passwordHash;
 
     return res.status(200).json({
       success: true,
@@ -178,11 +189,22 @@ export const loginOtp = async (req, res) => {
       });
     }
 
+    if (user.role !== 'admin' && user.verificationStatus !== 'verified') {
+      return res.status(403).json({
+        success: false,
+        code: 'ACCOUNT_NOT_APPROVED',
+        message: user.verificationStatus === 'rejected'
+          ? 'আপনার অ্যাকাউন্ট অনুমোদিত হয়নি। সহায়তার জন্য যোগাযোগ করুন।'
+          : 'আপনার অ্যাকাউন্ট অ্যাডমিন পর্যালোচনার অপেক্ষায় আছে। অনুমোদনের পর লগইন করতে পারবেন।',
+      });
+    }
+
     // Consume OTP verification
     consumePhoneVerification(normalizedPhone);
 
     const token = signToken(user.id, user.role);
-    const { passwordHash, ...sanitizedUser } = user;
+    const sanitizedUser = { ...user };
+    delete sanitizedUser.passwordHash;
 
     return res.status(200).json({
       success: true,
@@ -242,6 +264,17 @@ export const registerWorker = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'সঠিক বাংলাদেশী মোবাইল নম্বর লিখুন (যেমন: 017XXXXXXXX)।',
+      });
+    }
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return res.status(400).json({ success: false, message: 'সঠিক ইমেইল ঠিকানা লিখুন।' });
+    }
+
+    if (normalizedPhone && !otp && !isPhoneVerified(normalizedPhone, 'REGISTRATION')) {
+      return res.status(400).json({
+        success: false,
+        message: 'নিবন্ধনের আগে মোবাইল নম্বরটি ওটিপি দিয়ে যাচাই করুন।',
       });
     }
 
@@ -372,13 +405,13 @@ export const registerWorker = async (req, res) => {
       consumePhoneVerification(normalizedPhone);
     }
 
-    const token = signToken(newUser.id, newUser.role);
-    const { passwordHash, ...sanitizedUser } = newUser;
+    const sanitizedUser = { ...newUser };
+    delete sanitizedUser.passwordHash;
 
     return res.status(201).json({
       success: true,
-      message: 'শ্রমিক অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে।',
-      token,
+      pendingApproval: true,
+      message: 'শ্রমিক নিবন্ধন জমা হয়েছে। অ্যাডমিন অনুমোদনের পর লগইন করতে পারবেন।',
       user: sanitizedUser,
     });
   } catch (error) {
@@ -422,8 +455,19 @@ export const registerEmployer = async (req, res) => {
       });
     }
 
-    const existing = await prisma.user.findUnique({
-      where: { email: email.trim().toLowerCase() },
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedPhone = phone ? normalizeBdPhone(phone) : null;
+    if (phone && !normalizedPhone) {
+      return res.status(400).json({ success: false, message: 'সঠিক বাংলাদেশী মোবাইল নম্বর লিখুন।' });
+    }
+
+    const existing = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: normalizedEmail },
+          ...(normalizedPhone ? [{ phone: normalizedPhone }] : []),
+        ],
+      },
     });
 
     if (existing) {
@@ -443,9 +487,9 @@ export const registerEmployer = async (req, res) => {
           role: 'employer',
           name: contactPerson || companyName,
           email: email.trim().toLowerCase(),
-          phone: phone || contactPhone || null,
+          phone: normalizedPhone || normalizeBdPhone(contactPhone) || null,
           passwordHash: hashedPassword,
-          verificationStatus: 'verified',
+          verificationStatus: 'pending',
           profileCompletion: 85,
         },
       });
@@ -463,7 +507,7 @@ export const registerEmployer = async (req, res) => {
           address,
           website,
           contactPerson,
-          contactPhone: contactPhone || phone,
+          contactPhone: normalizeBdPhone(contactPhone || phone) || contactPhone || phone || null,
           employeeCount,
           operationYears: operationYears ? Number(operationYears) : 1,
         },
@@ -477,13 +521,13 @@ export const registerEmployer = async (req, res) => {
       });
     });
 
-    const token = signToken(newUser.id, newUser.role);
-    const { passwordHash, ...sanitizedUser } = newUser;
+    const sanitizedUser = { ...newUser };
+    delete sanitizedUser.passwordHash;
 
     return res.status(201).json({
       success: true,
-      message: 'নিয়োগকর্তা অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে।',
-      token,
+      pendingApproval: true,
+      message: 'নিয়োগকর্তার আবেদন জমা হয়েছে। অ্যাডমিন অনুমোদনের পর লগইন করতে পারবেন।',
       user: sanitizedUser,
     });
   } catch (error) {
@@ -512,15 +556,47 @@ export const getMe = async (req, res) => {
 export const updateProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { name, phone, avatar, ...roleData } = req.body;
+    const { name, phone, email, avatar, ...roleData } = req.body;
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return res.status(400).json({ success: false, message: 'সঠিক ইমেইল ঠিকানা লিখুন।' });
+    }
+
+    if (email && email.trim().toLowerCase() !== (req.user.email || '').toLowerCase()) {
+      return res.status(403).json({ success: false, message: 'ইমেইল পরিবর্তনের আগে নতুন ঠিকানাটি যাচাই করতে হবে।' });
+    }
+
+    if (phone && !normalizeBdPhone(phone)) {
+      return res.status(400).json({ success: false, message: 'সঠিক বাংলাদেশী মোবাইল নম্বর লিখুন।' });
+    }
+
+    if (phone && normalizeBdPhone(phone) !== normalizeBdPhone(req.user.phone)) {
+      return res.status(403).json({ success: false, message: 'মোবাইল নম্বর পরিবর্তনের আগে ওটিপি যাচাই করতে হবে।' });
+    }
+
+    const workerFields = ['nidNumber', 'dob', 'gender', 'division', 'district', 'upazila', 'village', 'address', 'occupation', 'experienceYears', 'salaryExpected', 'salaryType', 'availability', 'bio'];
+    const employerFields = ['companyName', 'businessType', 'industry', 'tradeLicenseNo', 'division', 'district', 'upazila', 'address', 'website', 'contactPerson', 'contactPhone', 'employeeCount', 'operationYears'];
+    const allowedFields = req.user.role === 'worker' ? workerFields : employerFields;
+    const profileData = Object.fromEntries(
+      allowedFields.filter((field) => Object.hasOwn(roleData, field)).map((field) => [field, roleData[field]])
+    );
+
+    if (avatar !== undefined && avatar !== null) {
+      const isSupportedImage = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(avatar);
+      const isHttpsUrl = typeof avatar === 'string' && avatar.startsWith('https://');
+      if (typeof avatar !== 'string' || avatar.length > 1_400_000 || (!isSupportedImage && !isHttpsUrl)) {
+        return res.status(400).json({ success: false, message: 'ছবির ফরম্যাট বা আকার গ্রহণযোগ্য নয়।' });
+      }
+    }
 
     const updatedUser = await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: userId },
         data: {
           ...(name && { name }),
-          ...(phone && { phone }),
-          ...(avatar && { avatar }),
+          ...(phone && { phone: normalizeBdPhone(phone) }),
+          ...(email && { email: email.trim().toLowerCase() }),
+          ...(Object.hasOwn(req.body, 'avatar') && { avatar: avatar || null }),
         },
       });
 
@@ -529,10 +605,10 @@ export const updateProfile = async (req, res) => {
           where: { userId },
           create: {
             userId,
-            ...roleData,
+            ...profileData,
           },
           update: {
-            ...roleData,
+            ...profileData,
           },
         });
       } else if (req.user.role === 'employer') {
@@ -541,10 +617,10 @@ export const updateProfile = async (req, res) => {
           create: {
             userId,
             companyName: roleData.companyName || name || 'Company',
-            ...roleData,
+            ...profileData,
           },
           update: {
-            ...roleData,
+            ...profileData,
           },
         });
       }
@@ -564,7 +640,8 @@ export const updateProfile = async (req, res) => {
       });
     });
 
-    const { passwordHash, ...sanitizedUser } = updatedUser;
+    const sanitizedUser = { ...updatedUser };
+    delete sanitizedUser.passwordHash;
     return res.status(200).json({
       success: true,
       message: 'প্রোফাইল সফলভাবে আপডেট করা হয়েছে।',
@@ -572,6 +649,9 @@ export const updateProfile = async (req, res) => {
     });
   } catch (error) {
     console.error('Update profile error:', error);
+    if (error.code === 'P2002') {
+      return res.status(409).json({ success: false, message: 'এই ইমেইল বা মোবাইল নম্বরটি অন্য অ্যাকাউন্টে ব্যবহৃত হচ্ছে।' });
+    }
     return res.status(500).json({
       success: false,
       message: 'প্রোফাইল আপডেট করতে ব্যর্থ হয়েছে।',

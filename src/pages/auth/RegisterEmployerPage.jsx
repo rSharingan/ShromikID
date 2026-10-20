@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import PublicLayout from '../../components/layouts/PublicLayout';
 import { Button, Card } from '../../components/common';
-import { ArrowRight, ArrowLeft, Building2, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 const RegisterEmployerPage = () => {
@@ -127,8 +127,12 @@ const RegisterEmployerPage = () => {
       };
 
       const res = await register(payload);
-      if (res && res.success) {
+      if (res?.success && res.pendingApproval) {
+        navigate('/login', { replace: true, state: { notice: res.message } });
+      } else if (res?.success) {
         navigate('/employer/dashboard');
+      } else {
+        setErrors({ submit: res?.message || 'নিবন্ধন করতে সমস্যা হয়েছে।' });
       }
     } catch (err) {
       setErrors({ submit: err.message || 'নিবন্ধন করতে সমস্যা হয়েছে।' });
@@ -413,7 +417,7 @@ const RegisterEmployerPage = () => {
                   loading={loading}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs shadow-lg shadow-blue-600/30 px-6"
                 >
-                  কোম্পানি অ্যাকাউন্ট সম্পন্ন করুন ✓
+                  কোম্পানি অ্যাকাউন্ট সম্পন্ন করুন
                 </Button>
               )}
             </div>

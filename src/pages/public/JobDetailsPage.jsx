@@ -325,9 +325,9 @@ const JobDetailsPage = () => {
                   )}
 
                   <div className="pt-4 border-t border-slate-100 space-y-2 text-xs text-slate-500">
-                    <p className="flex items-center gap-2">✓ সরাসরি নিয়োগকর্তার সাথে সংযোগ</p>
-                    <p className="flex items-center gap-2">✓ কোনো গোপন ফি বা দালাল নেই</p>
-                    <p className="flex items-center gap-2">✓ নিরাপদ ও তাৎক্ষণিক অনুমোদন</p>
+                    <p className="flex items-center gap-2">সরাসরি নিয়োগকর্তার সাথে সংযোগ</p>
+                    <p className="flex items-center gap-2">কোনো গোপন ফি বা দালাল নেই</p>
+                    <p className="flex items-center gap-2">নিরাপদ ও তাৎক্ষণিক অনুমোদন</p>
                   </div>
                 </Card>
               ) : (

@@ -27,12 +27,15 @@ export async function apiRequest(endpoint, options = {}) {
 
     if (!response.ok) {
       // If unauthorized, optional token clearing
-      if (response.status === 401 && token) {
-        // Token expired
+      if ((response.status === 401 || data.code === 'ACCOUNT_NOT_APPROVED') && token) {
         localStorage.removeItem('shramik_token');
         localStorage.removeItem('shramik_user');
+        window.dispatchEvent(new Event('shramik:session-invalid'));
       }
-      throw new Error(data.message || `Request failed with status ${response.status}`);
+      const requestError = new Error(data.message || `Request failed with status ${response.status}`);
+      requestError.status = response.status;
+      requestError.code = data.code;
+      throw requestError;
     }
 
     return data;
@@ -106,7 +109,7 @@ export const authService = {
 export const jobsService = {
   getJobs: async (params = {}) => {
     const queryString = new URLSearchParams(
-      Object.entries(params).filter(([_, v]) => v !== undefined && v !== '' && v !== null)
+      Object.entries(params).filter(([, value]) => value !== undefined && value !== '' && value !== null)
     ).toString();
     return apiRequest(`/jobs${queryString ? `?${queryString}` : ''}`);
   },
@@ -146,7 +149,7 @@ export const jobsService = {
 export const workersService = {
   getWorkers: async (params = {}) => {
     const queryString = new URLSearchParams(
-      Object.entries(params).filter(([_, v]) => v !== undefined && v !== '' && v !== null)
+      Object.entries(params).filter(([, value]) => value !== undefined && value !== '' && value !== null)
     ).toString();
     return apiRequest(`/workers${queryString ? `?${queryString}` : ''}`);
   },
@@ -173,7 +176,7 @@ export const workersService = {
 export const employersService = {
   getEmployers: async (params = {}) => {
     const queryString = new URLSearchParams(
-      Object.entries(params).filter(([_, v]) => v !== undefined && v !== '' && v !== null)
+      Object.entries(params).filter(([, value]) => value !== undefined && value !== '' && value !== null)
     ).toString();
     return apiRequest(`/employers${queryString ? `?${queryString}` : ''}`);
   },
@@ -215,7 +218,26 @@ export const applicationsService = {
 };
 
 // ----------------------------------------------------
-// 6. Admin Services
+// 6. Experience Services
+// ----------------------------------------------------
+export const experiencesService = {
+  getApproved: async () => apiRequest('/experiences'),
+
+  submit: async (experience) => apiRequest('/experiences', {
+    method: 'POST',
+    body: JSON.stringify(experience),
+  }),
+
+  getPending: async () => apiRequest('/admin/experiences'),
+
+  updateStatus: async (id, status) => apiRequest(`/admin/experiences/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  }),
+};
+
+// ----------------------------------------------------
+// 7. Admin Services
 // ----------------------------------------------------
 export const adminService = {
   getStats: async () => {

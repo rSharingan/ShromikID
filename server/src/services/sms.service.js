@@ -110,10 +110,10 @@ export const sendSmsGateway = async (phone, message) => {
 
   // 3. Sandbox / Dev Mode (Default & Instant Testing)
   console.log('\n======================================================');
-  console.log('📱 [SHRAMIK-ID SMS GATEWAY - SANDBOX SIMULATION]');
-  console.log(`📞 Recipient : ${phone} (+88${phone})`);
-  console.log(`💬 SMS Body  : ${message}`);
-  console.log(`🕒 Timestamp : ${new Date().toLocaleTimeString()} (Valid for 5 mins)`);
+  console.log('[SHRAMIK-ID SMS GATEWAY - SANDBOX SIMULATION]');
+  console.log(`Recipient : ${phone} (+88${phone})`);
+  console.log(`SMS Body  : ${message}`);
+  console.log(`Timestamp : ${new Date().toLocaleTimeString()} (Valid for 5 mins)`);
   console.log('======================================================\n');
 
   return {

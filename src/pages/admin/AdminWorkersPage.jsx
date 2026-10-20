@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogoIcon } from '../../components/common';
 import {
@@ -17,20 +17,14 @@ import {
   FileSpreadsheet,
   ShieldCheck,
   ShieldAlert,
-  HelpCircle,
   BarChart3,
   Settings,
   RotateCcw,
   MapPin,
-  Award,
-  Phone,
-  Mail,
   UserCheck,
   UserX,
   Clock,
-  ChevronRight,
   X,
-  FileCheck,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { workersService, adminService } from '../../services/api';
@@ -57,7 +51,7 @@ const AdminWorkersPage = () => {
   // Worker Details Inspection Modal
   const [selectedWorker, setSelectedWorker] = useState(null);
 
-  const fetchWorkers = async () => {
+  const fetchWorkers = useCallback(async () => {
     setLoading(true);
     try {
       const res = await workersService.getWorkers({
@@ -73,11 +67,12 @@ const AdminWorkersPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filterStatus, searchTerm]);
 
   useEffect(() => {
-    fetchWorkers();
-  }, [filterStatus]);
+    const timeout = window.setTimeout(fetchWorkers, 250);
+    return () => window.clearTimeout(timeout);
+  }, [fetchWorkers]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -297,7 +292,7 @@ const AdminWorkersPage = () => {
                           </td>
                           <td className="px-6 py-4">
                             <span className="font-bold text-slate-200">{occupation}</span>
-                            <span className="block text-slate-400 text-[10px] mt-0.5">রেটিং: {toBengaliNumber(profile.rating || 4.8)} ★</span>
+                            <span className="block text-slate-400 text-[10px] mt-0.5">রেটিং: {toBengaliNumber(profile.rating || 4.8)}</span>
                           </td>
                           <td className="px-6 py-4">
                             <p className="text-slate-300 flex items-center gap-1">

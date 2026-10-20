@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Smartphone, CheckCircle2, AlertCircle, RefreshCw, X, ShieldCheck, ArrowRight } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Smartphone, CheckCircle2, AlertCircle, RefreshCw, X, ShieldCheck } from 'lucide-react';
 import { Button } from './index';
 import { authService } from '../../services/api';
 import { toBengaliNumber, toAsciiNumber } from '../../utils/formatters';
@@ -22,29 +22,7 @@ const OtpVerificationModal = ({
   const [demoCode, setDemoCode] = useState('');
   const inputRefs = useRef([]);
 
-  // Send initial OTP when opened
-  useEffect(() => {
-    if (isOpen && phone) {
-      handleSendOtp();
-    } else {
-      setOtp(['', '', '', '', '', '']);
-      setError('');
-      setSuccessMsg('');
-    }
-  }, [isOpen, phone]);
-
-  // Countdown timer
-  useEffect(() => {
-    let timer;
-    if (isOpen && countdown > 0) {
-      timer = setInterval(() => {
-        setCountdown((prev) => prev - 1);
-      }, 1000);
-    }
-    return () => clearInterval(timer);
-  }, [isOpen, countdown]);
-
-  const handleSendOtp = async () => {
+  const handleSendOtp = useCallback(async () => {
     if (!phone) return;
     setSending(true);
     setError('');
@@ -62,7 +40,28 @@ const OtpVerificationModal = ({
     } finally {
       setSending(false);
     }
-  };
+  }, [phone, purpose]);
+
+  // Send initial OTP when opened
+  useEffect(() => {
+    if (!isOpen || !phone) return undefined;
+    const timeout = window.setTimeout(() => {
+      setOtp(['', '', '', '', '', '']);
+      setError('');
+      setSuccessMsg('');
+      handleSendOtp();
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, [isOpen, phone, handleSendOtp]);
+
+  // Countdown timer
+  useEffect(() => {
+    if (!isOpen || countdown <= 0) return undefined;
+    const timer = window.setInterval(() => {
+      setCountdown((prev) => prev - 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isOpen, countdown]);
 
   const handleOtpChange = (index, value) => {
     // Check if pasted full code

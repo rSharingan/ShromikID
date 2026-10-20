@@ -1,11 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LogoIcon, LoadingState, EmptyState } from '../../components/common';
 import WorkerCard from '../../components/common/WorkerCard';
 import {
   Search,
-  MapPin,
-  Award,
   Filter,
   Users,
   RefreshCw,
@@ -14,19 +12,14 @@ import {
   Send,
   X,
   CheckCircle2,
-  ShieldCheck,
   Building2,
   Briefcase,
   FileSpreadsheet,
   LayoutDashboard,
   LogOut,
-  Star,
-  Clock,
-  DollarSign,
 } from 'lucide-react';
 import { workersService } from '../../services/api';
-import { workers as fallbackWorkers } from '../../data/workers';
-import { translateLocation, toBengaliNumber, toAsciiNumber } from '../../utils/formatters';
+import { toBengaliNumber, toAsciiNumber } from '../../utils/formatters';
 import { useAuth } from '../../contexts/AuthContext';
 
 const EmployerWorkersPage = () => {
@@ -53,7 +46,7 @@ const EmployerWorkersPage = () => {
   const [offerMessage, setOfferMessage] = useState('');
   const [toastMessage, setToastMessage] = useState('');
 
-  const fetchWorkers = async () => {
+  const fetchWorkers = useCallback(async () => {
     setLoading(true);
     try {
       const res = await workersService.getWorkers({
@@ -62,24 +55,26 @@ const EmployerWorkersPage = () => {
         occupation: filters.occupation,
       });
 
-      if (res.success && res.data && res.data.length > 0) {
+      if (res.success && Array.isArray(res.data)) {
         setAllWorkers(res.data);
         setFilteredWorkers(res.data);
       } else {
-        setAllWorkers(fallbackWorkers);
-        setFilteredWorkers(fallbackWorkers);
+        setAllWorkers([]);
+        setFilteredWorkers([]);
       }
-    } catch (err) {
-      setAllWorkers(fallbackWorkers);
-      setFilteredWorkers(fallbackWorkers);
+    } catch (error) {
+      setAllWorkers([]);
+      setFilteredWorkers([]);
+      setToastMessage(error.message || 'কর্মীর তালিকা লোড করা যায়নি।');
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters.location, filters.occupation, searchTerm]);
 
   useEffect(() => {
-    fetchWorkers();
-  }, []);
+    const timeout = window.setTimeout(fetchWorkers, 250);
+    return () => window.clearTimeout(timeout);
+  }, [fetchWorkers]);
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;

@@ -5,12 +5,15 @@ import prisma from '../lib/prisma.js';
  */
 export const getEmployers = async (req, res) => {
   try {
-    const { search, division, district, page = 1, limit = 12 } = req.query;
+    const { search, division, district, status, page = 1, limit = 12 } = req.query;
     const skip = (Number(page) - 1) * Number(limit);
     const take = Number(limit);
 
     const where = {
       role: 'employer',
+      verificationStatus: req.user?.role === 'admin'
+        ? (status && status !== 'all' ? status : undefined)
+        : 'verified',
       employerProfile: {
         ...(division && { division }),
         ...(district && { district }),
@@ -45,7 +48,11 @@ export const getEmployers = async (req, res) => {
       }),
     ]);
 
-    const sanitized = employers.map(({ passwordHash, ...rest }) => rest);
+    const sanitized = employers.map((employer) => {
+      const safeEmployer = { ...employer };
+      delete safeEmployer.passwordHash;
+      return safeEmployer;
+    });
 
     return res.status(200).json({
       success: true,
@@ -75,7 +82,11 @@ export const getEmployerById = async (req, res) => {
     const { id } = req.params;
 
     const employer = await prisma.user.findFirst({
-      where: { id, role: 'employer' },
+      where: {
+        id,
+        role: 'employer',
+        ...(req.user?.role === 'admin' ? {} : { verificationStatus: 'verified' }),
+      },
       include: {
         employerProfile: true,
         postedJobs: {
@@ -89,7 +100,8 @@ export const getEmployerById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Employer not found' });
     }
 
-    const { passwordHash, ...sanitized } = employer;
+    const sanitized = { ...employer };
+    delete sanitized.passwordHash;
     return res.status(200).json({ success: true, data: sanitized });
   } catch (error) {
     console.error('Get employer by id error:', error);

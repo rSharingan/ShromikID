@@ -1,28 +1,31 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import WorkerLayout from '../../components/layouts/WorkerLayout';
-import { Card, Button, Input, Select, Avatar } from '../../components/common';
-import { Home, User, Save, X, ShieldCheck } from 'lucide-react';
+import { Card, Button, Avatar } from '../../components/common';
+import { Home, User, ShieldCheck, Camera } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { toBengaliNumber } from '../../utils/formatters';
+import { toAsciiNumber, toBengaliNumber } from '../../utils/formatters';
 
 const WorkerProfilePage = () => {
-  const { user } = useAuth();
+  const { user, updateProfile } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState({
-    firstName: user?.name?.split(' ')[0] || 'মো. রহিম',
-    lastName: user?.name?.split(' ').slice(1).join(' ') || 'উদ্দিন',
-    email: user?.email || 'rahim@demo.shramikid.local',
-    phone: user?.phone || '০১৭০০-০০০০০১',
-    occupation: 'সিনিয়র ইন্ডাস্ট্রিয়াল ইলেকট্রিশিয়ান',
-    experience: '৭',
-    location: 'ঢাকা',
-    upazila: 'মিরপুর',
-    address: 'রোড ৪, ব্লক ডি, মিরপুর-১০, ঢাকা',
-    nid: '১৯৮৯২৬৯১২৩৪৫৬৭৮৯০',
-    dateOfBirth: '১৯৮৯-০৫-১২',
-    about: '৩-ফেজ ইন্ডাস্ট্রিয়াল ওয়্যারিং, জেনারেটর সার্ভিসিং ও সোলার ইনভার্টার সেটআপে ৭+ বছরের অভিজ্ঞ সার্টিফাইড ইলেকট্রিশিয়ান।',
-  });
+  const [avatar, setAvatar] = useState(user?.avatar || '');
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const savedProfileData = {
+    firstName: user?.name?.split(' ')[0] || '',
+    lastName: user?.name?.split(' ').slice(1).join(' ') || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    occupation: user?.workerProfile?.occupation || '',
+    experience: String(user?.workerProfile?.experienceYears || 0),
+    location: user?.workerProfile?.district || '',
+    upazila: user?.workerProfile?.upazila || '',
+    address: user?.workerProfile?.address || '',
+    nid: user?.workerProfile?.nidNumber || '',
+    dateOfBirth: user?.workerProfile?.dob || '',
+    about: user?.workerProfile?.bio || '',
+  };
+  const [formData, setFormData] = useState(savedProfileData);
 
   const sidebarItems = [
     { label: 'ড্যাশবোর্ড', href: '/worker/dashboard', icon: <Home size={20} /> },
@@ -34,8 +37,69 @@ const WorkerProfilePage = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSave = () => {
-    setIsEditing(false);
+  const handleImageChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setFeedback('JPG, PNG অথবা WebP ছবি নির্বাচন করুন।');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFeedback('ছবির আকার ৫ MB-এর কম হতে হবে।');
+      return;
+    }
+
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+
+      const compressedImage = await new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('ছবি প্রসেস করা যায়নি।'))), 'image/jpeg', 0.82);
+      });
+      const avatarData = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('ছবি পড়া যায়নি।'));
+        reader.readAsDataURL(compressedImage);
+      });
+      setAvatar(avatarData);
+      setFeedback('ছবি সংরক্ষণের জন্য প্রস্তুত। পরিবর্তনগুলো সংরক্ষণ করুন।');
+    } catch (error) {
+      setFeedback(error.message || 'ছবি আপলোড করা যায়নি।');
+    }
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    setFeedback('');
+    try {
+      const result = await updateProfile({
+        name: `${formData.firstName} ${formData.lastName}`.trim(),
+        email: formData.email.trim(),
+        phone: toAsciiNumber(formData.phone).replace(/[^0-9+]/g, ''),
+        avatar: avatar || null,
+        dob: formData.dateOfBirth,
+        district: formData.location,
+        upazila: formData.upazila,
+        address: formData.address,
+        occupation: formData.occupation,
+        experienceYears: Number(formData.experience) || 0,
+        bio: formData.about,
+      });
+      if (!result?.success) throw new Error(result?.message || 'প্রোফাইল সংরক্ষণ করা যায়নি।');
+      setFeedback('প্রোফাইল সফলভাবে সংরক্ষিত হয়েছে।');
+      setIsEditing(false);
+    } catch (error) {
+      setFeedback(error.message || 'প্রোফাইল সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const sections = [
@@ -44,8 +108,8 @@ const WorkerProfilePage = () => {
       fields: [
         { label: 'নামের প্রথম অংশ', name: 'firstName', type: 'text' },
         { label: 'নামের শেষ অংশ', name: 'lastName', type: 'text' },
-        { label: 'ইমেইল ঠিকানা', name: 'email', type: 'email' },
-        { label: 'মোবাইল নম্বর', name: 'phone', type: 'tel' },
+        { label: 'ইমেইল ঠিকানা', name: 'email', type: 'email', disabled: true },
+        { label: 'মোবাইল নম্বর', name: 'phone', type: 'tel', disabled: true },
         { label: 'জন্ম তারিখ', name: 'dateOfBirth', type: 'text' },
       ]
     },
@@ -94,7 +158,7 @@ const WorkerProfilePage = () => {
           <Card className="mb-8 p-6 sm:p-8 rounded-3xl border border-slate-200">
             <div className="text-center">
               <Avatar
-                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop"
+                src={avatar}
                 name={`${formData.firstName} ${formData.lastName}`}
                 size="xl"
               />
@@ -111,9 +175,10 @@ const WorkerProfilePage = () => {
 
               {isEditing && (
                 <div className="mt-6 pt-6 border-t border-slate-100">
-                  <label className="inline-block px-5 py-2 bg-emerald-50 text-emerald-700 rounded-full font-bold text-xs hover:bg-emerald-100 cursor-pointer transition-colors border border-emerald-200">
+                  <label className="inline-flex items-center gap-2 px-5 py-2 bg-emerald-50 text-emerald-700 rounded-full font-bold text-xs hover:bg-emerald-100 cursor-pointer transition-colors border border-emerald-200">
+                    <Camera size={15} />
                     ছবি পরিবর্তন করুন
-                    <input type="file" accept="image/*" className="hidden" />
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleImageChange} className="hidden" />
                   </label>
                 </div>
               )}
@@ -166,19 +231,21 @@ const WorkerProfilePage = () => {
             <div className="flex gap-3 justify-end mb-8">
               <Button
                 variant="outline"
-                onClick={() => setIsEditing(false)}
+                onClick={() => { setFormData(savedProfileData); setAvatar(user?.avatar || ''); setIsEditing(false); setFeedback(''); }}
                 className="rounded-full font-bold text-xs border-slate-300"
               >
                 বাতিল করুন
               </Button>
               <Button
                 onClick={handleSave}
+                disabled={saving}
                 className="bg-emerald-600 text-white rounded-full font-bold text-xs"
               >
-                সংরক্ষণ করুন
+                {saving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
               </Button>
             </div>
           )}
+          {feedback && <p role="status" className="mb-6 text-center text-sm text-emerald-700">{feedback}</p>}
 
           {/* Additional Options */}
           <Card className="bg-emerald-50/50 border border-emerald-200/70 p-6 rounded-3xl">

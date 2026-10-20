@@ -1,13 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Badge, LogoIcon } from '../../components/common';
+import { LogoIcon } from '../../components/common';
 import {
   LogOut,
   Users,
   Search,
   Filter,
   CheckCircle2,
-  AlertCircle,
   Eye,
   Trash2,
   RefreshCw,
@@ -19,14 +18,10 @@ import {
   Settings,
   LayoutDashboard,
   MapPin,
-  Clock,
-  Check,
-  X,
-  Plus,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { jobsService } from '../../services/api';
-import { toBengaliNumber, formatSalary, translateLocation } from '../../utils/formatters';
+import { toBengaliNumber, formatSalary } from '../../utils/formatters';
 
 const AdminJobsPage = () => {
   const navigate = useNavigate();
@@ -40,7 +35,7 @@ const AdminJobsPage = () => {
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
 
-  const fetchJobs = async () => {
+  const fetchJobs = useCallback(async () => {
     setLoading(true);
     try {
       const res = await jobsService.getJobs({
@@ -56,11 +51,12 @@ const AdminJobsPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filterCategory, searchTerm]);
 
   useEffect(() => {
-    fetchJobs();
-  }, [filterCategory]);
+    const timeout = window.setTimeout(fetchJobs, 0);
+    return () => window.clearTimeout(timeout);
+  }, [fetchJobs]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -76,9 +72,7 @@ const AdminJobsPage = () => {
         setToastMessage('সার্কুলারটি সফলভাবে মুছে ফেলা হয়েছে!');
       }
     } catch (err) {
-      // Fallback local deletion
-      setJobs((prev) => prev.filter((j) => j.id !== jobId));
-      setToastMessage('সার্কুলারটি ডাটাবেজ থেকে মুছে ফেলা হয়েছে!');
+      setToastMessage(err.message || 'সার্কুলারটি মুছে ফেলা যায়নি। আবার চেষ্টা করুন।');
     } finally {
       setActionLoading(null);
       setDeleteConfirmId(null);

@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/common';
 import { Home, ArrowLeft, Lock } from 'lucide-react';
@@ -11,7 +10,7 @@ const ForbiddenPage = () => {
       <div className="max-w-xl w-full text-center">
         {/* 403 Error Code */}
         <div className="mb-6">
-          <div className="text-5xl mb-2">🔒</div>
+          <Lock size={38} className="mx-auto mb-2 text-amber-400" aria-hidden="true" />
           <h1 className="text-8xl font-black bg-gradient-to-r from-amber-400 via-orange-400 to-red-500 bg-clip-text text-transparent">
             ৪০৩
           </h1>

@@ -27,6 +27,7 @@ model User {
   notifications      Notification[]
   givenReviews       Review[]          @relation("GivenReviews")
   receivedReviews    Review[]          @relation("ReceivedReviews")
+  experienceStories  ExperienceStory[]
 
   @@index([role])
   @@index([phone])
@@ -184,6 +185,21 @@ model Review {
   createdAt          DateTime          @default(now())
 
   @@index([revieweeId])
+}
+
+model ExperienceStory {
+  id                 String            @id @default(cuid())
+  userId             String
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline           String
+  occupation         String
+  organization       String?
+  location           String?
+  rating             Int               @default(5)
+  story              String
+  status             String            @default("pending")
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 }
 
 model Notification {

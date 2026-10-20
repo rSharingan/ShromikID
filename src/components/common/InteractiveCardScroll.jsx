@@ -1,32 +1,24 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useEffectEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  X,
   Star,
   ShieldCheck,
-  Award,
   CheckCircle2,
   MapPin,
-  Briefcase,
   Sparkles,
-  Phone,
   Eye,
-  ExternalLink,
   Play,
   Pause,
-  Layers,
 } from 'lucide-react';
-import { LogoIcon } from './Logo';
-import Badge from './Badge';
 import Button from './Button';
 
 /**
  * 3D Interactive Card Component with Mouse Tracking Tilt & Gloss Reflection
  */
-const InteractiveTiltCard = ({ worker, isActive, isExpanded, onToggleExpand, index }) => {
+const InteractiveTiltCard = ({ worker, isActive, isExpanded, onToggleExpand }) => {
   const cardRef = useRef(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0, glareX: 50, glareY: 50 });
   const [isHovered, setIsHovered] = useState(false);
@@ -236,7 +228,7 @@ const InteractiveCardScroll = () => {
       reviews: 28,
       experience: '৭ বছর অভিজ্ঞতা',
       dailyWage: '৳ ৯০০ / দিন',
-      badge: '🔥 টপ রেটেড এক্সপার্ট',
+      badge: 'টপ রেটেড এক্সপার্ট',
       skills: ['৩-ফেজ ওয়্যারিং', 'ডিবি বোর্ড সেটআপ', 'সোলার ইনভার্টার'],
       initials: 'র',
       themeBg: 'bg-gradient-to-br from-emerald-900 via-slate-900 to-teal-950 text-white',
@@ -253,7 +245,7 @@ const InteractiveCardScroll = () => {
       reviews: 19,
       experience: '৫ বছর অভিজ্ঞতা',
       dailyWage: '৳ ৮০০ / দিন',
-      badge: '⚡ গোল্ড স্কিল পাসপোর্ট',
+      badge: 'গোল্ড স্কিল পাসপোর্ট',
       skills: ['প্যাটার্ন কাটিং', 'ওভারলক মেশিন', 'কোয়ালিটি ফিনিশিং'],
       initials: 'ক',
       themeBg: 'bg-gradient-to-br from-purple-950 via-slate-900 to-indigo-950 text-white',
@@ -270,7 +262,7 @@ const InteractiveCardScroll = () => {
       reviews: 14,
       experience: '৬ বছর অভিজ্ঞতা',
       dailyWage: '৳ ৭৫০ / দিন',
-      badge: '✓ ইনস্ট্যান্ট বুকিং',
+      badge: 'ইনস্ট্যান্ট বুকিং',
       skills: ['সিপিভিসি পাইপফিটিং', 'পাম্প মোটর', 'স্যানিটারি লাইন'],
       initials: 'আ',
       themeBg: 'bg-gradient-to-br from-cyan-950 via-slate-900 to-blue-950 text-white',
@@ -287,7 +279,7 @@ const InteractiveCardScroll = () => {
       reviews: 32,
       experience: '৮ বছর অভিজ্ঞতা',
       dailyWage: '৳ ১,১০০ / দিন',
-      badge: '⭐ বিআরটিএ প্রফেশনাল',
+      badge: 'বিআরটিএ প্রফেশনাল',
       skills: ['হেভি ট্রাক চালনা', 'কন্টেইনার ক্রেন', 'লজিস্টিক নেভিগেশন'],
       initials: 'স',
       themeBg: 'bg-gradient-to-br from-amber-950 via-slate-900 to-orange-950 text-white',
@@ -304,7 +296,7 @@ const InteractiveCardScroll = () => {
       reviews: 23,
       experience: '৬ বছর অভিজ্ঞতা',
       dailyWage: '৳ ৮৫০ / দিন',
-      badge: '🧱 প্রিমিয়াম ফিনিশার',
+      badge: 'প্রিমিয়াম ফিনিশার',
       skills: ['মার্বেল টাইলস', 'লেজার লেভেলিং', 'স্ট্রাকচারাল প্লাস্টার'],
       initials: 'ত',
       themeBg: 'bg-gradient-to-br from-rose-950 via-slate-900 to-stone-900 text-white',
@@ -321,7 +313,7 @@ const InteractiveCardScroll = () => {
       reviews: 16,
       experience: '৫ বছর অভিজ্ঞতা',
       dailyWage: '৳ ৮০০ / দিন',
-      badge: '🪚 ফার্নিচার স্পেশালিস্ট',
+      badge: 'ফার্নিচার স্পেশালিস্ট',
       skills: ['মডুলার কিচেন', 'সিএনসি উড কাটিং', 'ডোর ফিটিং'],
       initials: 'আ',
       themeBg: 'bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 text-white',
@@ -343,22 +335,20 @@ const InteractiveCardScroll = () => {
     ? workersData
     : workersData.filter(w => w.category === selectedFilter);
 
+  const autoAdvance = useEffectEvent(() => {
+    const container = scrollContainerRef.current;
+    if (!container || filteredWorkers.length === 0) return;
+    const nextIndex = (activeIndex + 1) % filteredWorkers.length;
+    setActiveIndex(nextIndex);
+    container.scrollTo({ left: nextIndex * (360 + 24), behavior: 'smooth' });
+  });
+
   // Auto-play timer
   useEffect(() => {
-    if (!isAutoPlay || isDragging || expandedCardId) return;
-
-    const interval = setInterval(() => {
-      scrollToNext();
-    }, 4500);
-
-    return () => clearInterval(interval);
+    if (!isAutoPlay || isDragging || expandedCardId) return undefined;
+    const interval = window.setInterval(autoAdvance, 4500);
+    return () => window.clearInterval(interval);
   }, [isAutoPlay, activeIndex, filteredWorkers.length, isDragging, expandedCardId]);
-
-  const scrollToNext = () => {
-    if (!scrollContainerRef.current) return;
-    const nextIdx = (activeIndex + 1) % filteredWorkers.length;
-    scrollToIndex(nextIdx);
-  };
 
   const scrollToPrev = () => {
     if (!scrollContainerRef.current) return;
@@ -375,6 +365,11 @@ const InteractiveCardScroll = () => {
       left: idx * cardWidth,
       behavior: 'smooth',
     });
+  };
+
+  const scrollToNext = () => {
+    if (!scrollContainerRef.current || filteredWorkers.length === 0) return;
+    scrollToIndex((activeIndex + 1) % filteredWorkers.length);
   };
 
   const handleToggleExpand = (id) => {
@@ -505,7 +500,6 @@ const InteractiveCardScroll = () => {
             <div key={worker.id} className="snap-center">
               <InteractiveTiltCard
                 worker={worker}
-                index={idx}
                 isActive={idx === activeIndex}
                 isExpanded={expandedCardId === worker.id}
                 onToggleExpand={handleToggleExpand}

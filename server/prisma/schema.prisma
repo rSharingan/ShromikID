@@ -27,6 +27,7 @@ model User {
   notifications      Notification[]
   givenReviews       Review[]          @relation("GivenReviews")
   receivedReviews    Review[]          @relation("ReceivedReviews")
+  experienceStories  ExperienceStory[]
 }
 
 model WorkerProfile {
@@ -44,8 +45,8 @@ model WorkerProfile {
   occupation         String?
   experienceYears    Int               @default(0)
   salaryExpected     Int?
-  salaryType         String            @default("daily") // 'daily' | 'monthly' | 'hourly'
-  availability       String            @default("immediately") // 'immediately' | 'within-week' | 'negotiable'
+  salaryType         String            @default("daily")
+  availability       String            @default("immediately")
   bio                String?
   rating             Float             @default(5.0)
   totalReviews       Int               @default(0)
@@ -62,7 +63,7 @@ model Skill {
   workerProfile      WorkerProfile     @relation(fields: [workerProfileId], references: [id], onDelete: Cascade)
   name               String
   category           String?
-  proficiency        String            @default("intermediate") // 'beginner' | 'intermediate' | 'expert'
+  proficiency        String            @default("intermediate")
   isVerified         Boolean           @default(false)
 }
 
@@ -125,9 +126,9 @@ model Job {
   address            String?
   salaryMin          Int?
   salaryMax          Int?
-  salaryType         String            @default("daily") // 'daily' | 'monthly' | 'hourly' | 'fixed'
-  employmentType     String            @default("full-time") // 'full-time' | 'part-time' | 'contract' | 'daily'
-  status             String            @default("active") // 'active' | 'closed' | 'paused'
+  salaryType         String            @default("daily")
+  employmentType     String            @default("full-time")
+  status             String            @default("active")
   deadline           String?
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
@@ -144,7 +145,7 @@ model Application {
   worker             User              @relation(fields: [workerId], references: [id], onDelete: Cascade)
   expectedSalary     Int?
   coverNote          String?
-  status             String            @default("pending") // 'pending' | 'shortlisted' | 'accepted' | 'rejected'
+  status             String            @default("pending")
   appliedAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
 }
@@ -162,13 +163,28 @@ model Review {
   createdAt          DateTime          @default(now())
 }
 
+model ExperienceStory {
+  id                 String            @id @default(cuid())
+  userId             String
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline           String
+  occupation         String
+  organization       String?
+  location           String?
+  rating             Int               @default(5)
+  story              String
+  status             String            @default("pending")
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+}
+
 model Notification {
   id                 String            @id @default(cuid())
   userId             String
   user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   title              String
   message            String
-  type               String            @default("info") // 'info' | 'success' | 'warning' | 'job' | 'application'
+  type               String            @default("info")
   isRead             Boolean           @default(false)
   link               String?
   createdAt          DateTime          @default(now())

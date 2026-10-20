@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '../services/api';
 
 const AuthContext = createContext();
@@ -35,8 +35,6 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const initAuth = async () => {
       const token = localStorage.getItem('shramik_token');
-      const storedUser = localStorage.getItem('shramik_user');
-
       if (token) {
         try {
           const res = await authService.getMe();
@@ -46,24 +44,26 @@ export const AuthProvider = ({ children }) => {
             localStorage.setItem('shramik_user', JSON.stringify(res.user));
           }
         } catch (error) {
-          console.warn('Could not restore session from backend, using cached session:', error.message);
-          if (storedUser) {
-            try {
-              setUser(JSON.parse(storedUser));
-              setIsLoggedIn(true);
-            } catch (e) {}
-          }
+          console.warn('Could not restore authenticated session:', error.message);
+          localStorage.removeItem('shramik_token');
+          localStorage.removeItem('shramik_user');
         }
-      } else if (storedUser) {
-        try {
-          setUser(JSON.parse(storedUser));
-          setIsLoggedIn(true);
-        } catch (e) {}
+      } else {
+        localStorage.removeItem('shramik_user');
       }
       setLoading(false);
     };
 
     initAuth();
+  }, []);
+
+  useEffect(() => {
+    const clearInvalidSession = () => {
+      setUser(null);
+      setIsLoggedIn(false);
+    };
+    window.addEventListener('shramik:session-invalid', clearInvalidSession);
+    return () => window.removeEventListener('shramik:session-invalid', clearInvalidSession);
   }, []);
 
   /**
@@ -79,8 +79,12 @@ export const AuthProvider = ({ children }) => {
         setIsLoggedIn(true);
         return { success: true, user: res.user };
       }
+      return { success: false, message: res.message || 'লগইন সম্পন্ন করা যায়নি।' };
     } catch (error) {
       console.warn('Backend login failed, checking fallback:', error.message);
+      if (error.status) {
+        return { success: false, message: error.message };
+      }
 
       // Local fallback for offline/demo accounts
       let loginUser = null;
@@ -168,28 +172,12 @@ export const AuthProvider = ({ children }) => {
         setIsLoggedIn(true);
         return { success: true, user: res.user };
       }
+      if (res.success && res.pendingApproval) {
+        return { success: true, pendingApproval: true, message: res.message };
+      }
+      return { success: false, message: res.message || 'নিবন্ধন সম্পন্ন করা যায়নি।' };
     } catch (error) {
-      console.warn('Backend register failed, creating local fallback session:', error.message);
-
-      // Fallback
-      const rolePrefix = userData.role === 'worker' ? 'W' : userData.role === 'employer' ? 'E' : 'A';
-      const year = new Date().getFullYear();
-      const randomNum = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
-      const userId = `SHR-${rolePrefix}-${year}-${randomNum}`;
-
-      const newUser = {
-        ...userData,
-        id: userId,
-        verificationStatus: 'pending',
-        profileCompletion: userData.profileCompletion || 50,
-        createdAt: new Date().toISOString(),
-      };
-
-      setUser(newUser);
-      setIsLoggedIn(true);
-      localStorage.setItem('shramik_user', JSON.stringify(newUser));
-
-      return { success: true, user: newUser };
+      return { success: false, message: error.message || 'সার্ভারের সাথে যোগাযোগ করা যায়নি। আবার চেষ্টা করুন।' };
     }
   };
 
@@ -205,11 +193,7 @@ export const AuthProvider = ({ children }) => {
         return { success: true, user: res.user };
       }
     } catch (error) {
-      console.warn('Backend update profile failed, updating local state:', error.message);
-      const updatedUser = { ...user, ...updatedData };
-      setUser(updatedUser);
-      localStorage.setItem('shramik_user', JSON.stringify(updatedUser));
-      return { success: true, user: updatedUser };
+      return { success: false, message: error.message || 'প্রোফাইল সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।' };
     }
   };
 

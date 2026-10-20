@@ -23,7 +23,9 @@ export const getWorkers = async (req, res) => {
     // Build filter conditions
     const where = {
       role: 'worker',
-      ...(status && { verificationStatus: status }),
+      verificationStatus: req.user?.role === 'admin'
+        ? (status && status !== 'all' ? status : undefined)
+        : 'verified',
       workerProfile: {
         ...(occupation && {
           occupation: { contains: occupation },
@@ -66,7 +68,11 @@ export const getWorkers = async (req, res) => {
       }),
     ]);
 
-    const sanitizedWorkers = workers.map(({ passwordHash, ...rest }) => rest);
+    const sanitizedWorkers = workers.map((worker) => {
+      const safeWorker = { ...worker };
+      delete safeWorker.passwordHash;
+      return safeWorker;
+    });
 
     return res.status(200).json({
       success: true,
@@ -99,6 +105,7 @@ export const getWorkerById = async (req, res) => {
       where: {
         id,
         role: 'worker',
+        ...(req.user?.role === 'admin' ? {} : { verificationStatus: 'verified' }),
       },
       include: {
         workerProfile: {
@@ -125,7 +132,8 @@ export const getWorkerById = async (req, res) => {
       });
     }
 
-    const { passwordHash, ...sanitizedWorker } = worker;
+    const sanitizedWorker = { ...worker };
+    delete sanitizedWorker.passwordHash;
 
     return res.status(200).json({
       success: true,

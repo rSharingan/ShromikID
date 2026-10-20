@@ -15,7 +15,6 @@
     "prisma:seed": "npm --prefix server run prisma:seed",
     "db:setup:sqlite": "npm --prefix server run db:setup:sqlite",
     "db:setup:pg": "npm --prefix server run db:setup:pg"
-
   },
   "dependencies": {
     "lucide-react": "^1.39.0",
@@ -35,6 +34,7 @@
     "globals": "^17.11.0",
     "postcss": "^8.5.26",
     "tailwindcss": "^3.4.7",
+    "typescript": "^7.0.2",
     "vite": "^8.2.2"
   }
 }

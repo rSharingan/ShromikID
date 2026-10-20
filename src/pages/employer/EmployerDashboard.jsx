@@ -1096,7 +1096,7 @@ const EmployerDashboard = () => {
               <div>
                 <h4 className="font-extrabold text-base text-slate-900">{selectedCandidate.name}</h4>
                 <p className="text-xs text-blue-700 font-semibold">{selectedCandidate.occupation}</p>
-                <p className="text-[11px] text-slate-500">অভিজ্ঞতা: {toBengaliNumber(selectedCandidate.experienceYears)} বছর • রেটিং: {toBengaliNumber(selectedCandidate.rating)} ★</p>
+                <p className="text-[11px] text-slate-500">অভিজ্ঞতা: {toBengaliNumber(selectedCandidate.experienceYears)} বছর • রেটিং: {toBengaliNumber(selectedCandidate.rating)}</p>
               </div>
             </div>
 

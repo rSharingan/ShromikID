@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Badge, LogoIcon } from '../../components/common';
+import { Button, LogoIcon } from '../../components/common';
 import {
   LogOut,
   Users,
@@ -9,24 +9,20 @@ import {
   CheckCircle2,
   AlertCircle,
   Eye,
-  RefreshCw,
   Building2,
   Briefcase,
   FileSpreadsheet,
   ShieldCheck,
-  HelpCircle,
   BarChart3,
   Settings,
   LayoutDashboard,
   MapPin,
-  Phone,
-  Globe,
   Check,
   X,
-  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { toBengaliNumber } from '../../utils/formatters';
+import { employersService, adminService } from '../../services/api';
 
 const AdminEmployersPage = () => {
   const navigate = useNavigate();
@@ -37,74 +33,47 @@ const AdminEmployersPage = () => {
   const [selectedEmployer, setSelectedEmployer] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
+  const [employers, setEmployers] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const [employers, setEmployers] = useState([
-    {
-      id: 'SHR-E-2026-000101',
-      companyName: 'এবিসি কনস্ট্রাকশন অ্যান্ড ডেভেলপমেন্ট লি.',
-      contactPerson: 'প্রকৌশলী ফারহান চৌধুরী',
-      email: 'abc@demo.shramikid.local',
-      phone: '01811112233',
-      industry: 'নির্মাণ ও সিভিল ইঞ্জিনিয়ারিং',
-      businessType: 'প্রাইভেট লিমিটেড',
-      tradeLicenseNo: 'TRAD/DSCC/019283/2024',
-      district: 'ঢাকা',
-      address: 'বাড়ি ৪২, রোড ১১, বনানী, ঢাকা-১২১৩',
-      website: 'https://abc-construction.demo',
-      employeeCount: '৫০-১০০ জন',
-      activeJobs: 2,
-      verificationStatus: 'verified',
-      initials: 'এ',
-      avatarBg: 'from-blue-600 to-indigo-800',
-    },
-    {
-      id: 'SHR-E-2026-000102',
-      companyName: 'মেঘনা এগ্রো অ্যান্ড ইন্ডাস্ট্রিয়াল মিলস',
-      contactPerson: 'তানভীর হাসান',
-      email: 'meghna@demo.shramikid.local',
-      phone: '01922334455',
-      industry: 'ম্যানুফ্যাকচারিং ও কৃষি শিল্প',
-      businessType: 'কর্পোরেশন',
-      tradeLicenseNo: 'TRAD/CCC/992811/2023',
-      district: 'চট্টগ্রাম',
-      address: 'প্লট ১৮, বিসিক শিল্প নগরী, পাহাড়তলী, চট্টগ্রাম',
-      website: 'https://meghna-mills.demo',
-      employeeCount: '১০০+ জন',
-      activeJobs: 2,
-      verificationStatus: 'verified',
-      initials: 'মে',
-      avatarBg: 'from-emerald-600 to-teal-800',
-    },
-    {
-      id: 'SHR-E-2026-000103',
-      companyName: 'সুরমা নিটওয়্যার অ্যান্ড টেক্সটাইল',
-      contactPerson: 'আহমেদ জিয়াউদ্দিন',
-      email: 'surma@demo.shramikid.local',
-      phone: '01733445566',
-      industry: 'তৈরি পোশাক ও টেক্সটাইল',
-      businessType: 'লিমিটেড কোম্পানি',
-      tradeLicenseNo: 'TRAD/SCC/445566/2024',
-      district: 'সিলেট',
-      address: 'জিন্দাবাজার কমার্শিয়াল জোন, সিলেট',
-      website: 'https://surma-textile.demo',
-      employeeCount: '২০০+ জন',
-      activeJobs: 1,
-      verificationStatus: 'pending',
-      initials: 'সু',
-      avatarBg: 'from-amber-600 to-orange-800',
-    },
-  ]);
+  useEffect(() => {
+    employersService.getEmployers({ status: 'all', limit: 100 })
+      .then((response) => {
+        const records = response.data || [];
+        setEmployers(records.map((record) => ({
+          ...record,
+          companyName: record.employerProfile?.companyName || record.name,
+          contactPerson: record.employerProfile?.contactPerson || record.name,
+          phone: record.employerProfile?.contactPhone || record.phone,
+          industry: record.employerProfile?.industry || '',
+          businessType: record.employerProfile?.businessType || '',
+          tradeLicenseNo: record.employerProfile?.tradeLicenseNo || '',
+          district: record.employerProfile?.district || '',
+          address: record.employerProfile?.address || '',
+          website: record.employerProfile?.website || '',
+          employeeCount: record.employerProfile?.employeeCount || '',
+          activeJobs: record.postedJobs?.length || 0,
+          initials: (record.employerProfile?.companyName || record.name || 'ক').slice(0, 2),
+        })));
+      })
+      .catch((error) => setToastMessage(error.message || 'প্রতিষ্ঠানের তালিকা লোড করা যায়নি।'))
+      .finally(() => setLoading(false));
+  }, []);
 
-  const handleVerify = (id, status) => {
+  const handleVerify = async (id, status) => {
     setActionLoading(id);
-    setTimeout(() => {
+    try {
+      await adminService.updateVerification(id, status);
       setEmployers((prev) =>
         prev.map((emp) => (emp.id === id ? { ...emp, verificationStatus: status } : emp))
       );
-      setActionLoading(null);
       setToastMessage(`প্রতিষ্ঠানের স্ট্যাটাস সফলভাবে '${status === 'verified' ? 'যাচাইকৃত' : 'স্থগিত'}' করা হয়েছে!`);
       setTimeout(() => setToastMessage(''), 4000);
-    }, 500);
+    } catch (error) {
+      setToastMessage(error.message || 'প্রতিষ্ঠানের স্ট্যাটাস আপডেট করা যায়নি।');
+    } finally {
+      setActionLoading(null);
+    }
   };
 
   const handleLogout = () => {
@@ -125,12 +94,12 @@ const AdminEmployersPage = () => {
 
   const filteredEmployers = employers.filter((emp) => {
     const matchesSearch =
-      emp.companyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.contactPerson.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.tradeLicenseNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.district.toLowerCase().includes(searchTerm.toLowerCase());
+      (emp.companyName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (emp.contactPerson || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (emp.tradeLicenseNo || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (emp.district || '').toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesIndustry = filterIndustry === 'all' || emp.industry.includes(filterIndustry);
+    const matchesIndustry = filterIndustry === 'all' || (emp.industry || '').includes(filterIndustry);
     return matchesSearch && matchesIndustry;
   });
 
@@ -275,7 +244,11 @@ const AdminEmployersPage = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800">
-                  {filteredEmployers.map((emp) => (
+                  {loading ? (
+                    <tr><td colSpan="6" className="px-6 py-12 text-center text-slate-400">প্রতিষ্ঠানের তথ্য লোড হচ্ছে...</td></tr>
+                  ) : filteredEmployers.length === 0 ? (
+                    <tr><td colSpan="6" className="px-6 py-12 text-center text-slate-400">কোনো প্রতিষ্ঠান পাওয়া যায়নি।</td></tr>
+                  ) : filteredEmployers.map((emp) => (
                     <tr key={emp.id} className="hover:bg-slate-900/60 transition-colors">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
@@ -308,6 +281,10 @@ const AdminEmployersPage = () => {
                           <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30 inline-flex items-center gap-1">
                             <CheckCircle2 size={12} /> যাচাইকৃত
                           </span>
+                        ) : emp.verificationStatus === 'rejected' ? (
+                          <span className="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 font-bold border border-rose-500/30 inline-flex items-center gap-1">
+                            <X size={12} /> প্রত্যাখ্যাত
+                          </span>
                         ) : (
                           <span className="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30 inline-flex items-center gap-1">
                             <AlertCircle size={12} /> অপেক্ষমান
@@ -327,7 +304,7 @@ const AdminEmployersPage = () => {
                             </button>
                           ) : (
                             <button
-                              onClick={() => handleVerify(emp.id, 'suspended')}
+                              onClick={() => handleVerify(emp.id, 'rejected')}
                               disabled={actionLoading === emp.id}
                               className="px-3 py-1.5 bg-slate-800 hover:bg-rose-900/60 hover:text-rose-300 text-slate-400 rounded-xl font-bold transition-all border border-slate-700"
                             >

@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import prisma from '../src/lib/prisma.js';
 
 async function main() {
-  console.log('🌱 Starting Bengali database seed for ShramikID...');
+  console.log('Starting Bengali database seed for ShramikID...');
 
   // Clean existing records
   await prisma.notification.deleteMany();
@@ -32,7 +32,7 @@ async function main() {
       profileCompletion: 100,
     },
   });
-  console.log(`✅ Seeded Admin: ${admin.email}`);
+  console.log(`Seeded Admin: ${admin.email}`);
 
   // 2. Create Employers
   const employer1 = await prisma.user.create({
@@ -94,7 +94,7 @@ async function main() {
       },
     },
   });
-  console.log(`✅ Seeded Employers: এবিসি কনস্ট্রাকশন, মেঘনা এগ্রো`);
+  console.log(`Seeded Employers: এবিসি কনস্ট্রাকশন, মেঘনা এগ্রো`);
 
   // 3. Create Workers
   const worker1 = await prisma.user.create({
@@ -243,7 +243,7 @@ async function main() {
       },
     },
   });
-  console.log(`✅ Seeded Workers: রহিম উদ্দিন, করিমা বেগম, আবুল হোসেন`);
+  console.log(`Seeded Workers: রহিম উদ্দিন, করিমা বেগম, আবুল হোসেন`);
 
   // 4. Seed Jobs in 100% Native Bengali
   const job1 = await prisma.job.create({
@@ -329,7 +329,7 @@ async function main() {
       deadline: '2026-10-10',
     },
   });
-  console.log(`✅ Seeded Jobs: 4 realistic Bangla job postings`);
+  console.log(`Seeded Jobs: 4 realistic Bangla job postings`);
 
   // 5. Seed Applications
   await prisma.application.create({
@@ -351,7 +351,7 @@ async function main() {
       status: 'accepted',
     },
   });
-  console.log(`✅ Seeded Sample Applications`);
+  console.log(`Seeded Sample Applications`);
 
   // 6. Seed Notifications
   await prisma.notification.createMany({
@@ -372,14 +372,14 @@ async function main() {
       },
     ],
   });
-  console.log(`✅ Seeded Notifications`);
+  console.log(`Seeded Notifications`);
 
-  console.log('🎉 Bengali database seed completed successfully!');
+  console.log('Bengali database seed completed successfully!');
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Seeding failed:', e);
+    console.error('Seeding failed:', e);
     process.exit(1);
   })
   .finally(async () => {

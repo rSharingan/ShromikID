@@ -10,7 +10,7 @@ const prismaDir = path.join(serverRoot, 'prisma');
 
 const targetProvider = (process.argv[2] || 'postgresql').toLowerCase();
 
-console.log(`\n🔄 ShramikID Database Configuration Tool`);
+console.log(`\nShramikID Database Configuration Tool`);
 console.log(`=========================================`);
 console.log(`Target Database Provider: ${targetProvider.toUpperCase()}`);
 
@@ -20,10 +20,10 @@ if (targetProvider === 'postgresql' || targetProvider === 'postgres') {
 
   if (fs.existsSync(pgSchema)) {
     fs.copyFileSync(pgSchema, mainSchema);
-    console.log(`✅ Configured 'schema.prisma' with PostgreSQL provider & production indexes.`);
+    console.log(`Configured 'schema.prisma' with PostgreSQL provider & production indexes.`);
   }
 
-  console.log(`\n📝 Next steps for PostgreSQL:`);
+  console.log(`\nNext steps for PostgreSQL:`);
   console.log(`1. Ensure your PostgreSQL connection string is set in 'server/.env':`);
   console.log(`   DATABASE_URL="postgresql://postgres:postgres@localhost:5432/shramikid_db?schema=public"`);
   console.log(`   (Or your Cloud Supabase / Neon connection URL)`);
@@ -209,5 +209,5 @@ model Notification {
 }
 `;
   fs.writeFileSync(mainSchema, sqliteContent);
-  console.log(`✅ Configured 'schema.prisma' for local SQLite.`);
+  console.log(`Configured 'schema.prisma' for local SQLite.`);
 }

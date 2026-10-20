@@ -4,12 +4,12 @@ import {
   getEmployerById,
   getEmployerStats,
 } from '../controllers/employer.controller.js';
-import { requireAuth, requireRole } from '../middleware/auth.js';
+import { requireAuth, requireRole, optionalAuth } from '../middleware/auth.js';
 
 const router = express.Router();
 
-router.get('/', getEmployers);
+router.get('/', optionalAuth, getEmployers);
 router.get('/stats', requireAuth, requireRole('employer'), getEmployerStats);
-router.get('/:id', getEmployerById);
+router.get('/:id', optionalAuth, getEmployerById);
 
 export default router;

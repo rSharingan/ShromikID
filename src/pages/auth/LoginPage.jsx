@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../components/layouts/PublicLayout';
-import { Button, Input, Card } from '../../components/common';
+import { Button, Card } from '../../components/common';
 import {
   Mail,
   Lock,
@@ -15,7 +15,6 @@ import {
   ArrowLeft,
   Smartphone,
   CheckCircle2,
-  RefreshCw,
   KeyRound,
   ShieldCheck,
 } from 'lucide-react';
@@ -25,7 +24,9 @@ import { toBengaliNumber, toAsciiNumber } from '../../utils/formatters';
 
 const LoginPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login, loginWithOtp, demoAccounts } = useAuth();
+  const [notice] = useState(location.state?.notice || '');
   const [userType, setUserType] = useState(null);
 
   // Standard Password Login State
@@ -374,6 +375,13 @@ const LoginPage = () => {
             )}
 
             {/* Error Message */}
+            {notice && (
+              <div className="mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-xl flex items-center gap-2" role="status">
+                <ShieldCheck size={16} className="flex-shrink-0" />
+                <span>{notice}</span>
+              </div>
+            )}
+
             {error && (
               <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center gap-2">
                 <AlertCircle size={16} className="flex-shrink-0" />

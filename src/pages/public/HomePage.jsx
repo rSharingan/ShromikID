@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../components/layouts/PublicLayout';
-import { Button, Card, Badge, InteractiveCardScroll } from '../../components/common';
+import { Button, InteractiveCardScroll } from '../../components/common';
+import { useAuth } from '../../contexts/AuthContext';
+import { experiencesService } from '../../services/api';
 import {
   Search,
   MapPin,
@@ -10,30 +12,43 @@ import {
   Users,
   Briefcase,
   CheckCircle2,
-  TrendingUp,
   Zap,
   Star,
   ArrowRight,
   Sparkles,
-  PhoneCall,
   Check,
   Building2,
+  CreditCard,
+  Handshake,
+  MessageSquareQuote,
+  Send,
 } from 'lucide-react';
 
 const HomePage = () => {
   const navigate = useNavigate();
+  const { user, isLoggedIn } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('সকল');
   const [selectedLocation, setSelectedLocation] = useState('');
+  const [experiences, setExperiences] = useState([]);
+  const [experienceForm, setExperienceForm] = useState({ headline: '', occupation: '', organization: '', location: '', rating: 5, story: '' });
+  const [experienceLoading, setExperienceLoading] = useState(false);
+  const [experienceMessage, setExperienceMessage] = useState('');
+
+  useEffect(() => {
+    experiencesService.getApproved()
+      .then((response) => setExperiences(response.data || []))
+      .catch(() => setExperiences([]));
+  }, []);
 
   const categories = [
     { id: 'সকল', name: 'সকল পেশা', count: '১২,৮০০+' },
-    { id: 'electrical', name: 'ইলেকট্রিশিয়ান', count: '২,৪৫০+', icon: '⚡' },
-    { id: 'construction', name: 'রাজমিস্ত্রি ও নির্মাণ', count: '৩,২০০+', icon: '🧱' },
-    { id: 'tailoring', name: 'দর্জি ও গার্মেন্টস', count: '১,৮৫০+', icon: '🧵' },
-    { id: 'driving', name: 'ড্রাইভার ও পরিবহন', count: '২,১০০+', icon: '🚚' },
-    { id: 'plumbing', name: 'প্লাম্বার ও স্যানিটারি', count: '১,৪০০+', icon: '🔧' },
-    { id: 'carpentry', name: 'কাঠমিস্ত্রি', count: '৯৮০+', icon: '🪚' },
+    { id: 'electrical', name: 'ইলেকট্রিশিয়ান', count: '২,৪৫০+', icon: Zap },
+    { id: 'construction', name: 'রাজমিস্ত্রি ও নির্মাণ', count: '৩,২০০+', icon: Building2 },
+    { id: 'tailoring', name: 'দর্জি ও গার্মেন্টস', count: '১,৮৫০+', icon: Award },
+    { id: 'driving', name: 'ড্রাইভার ও পরিবহন', count: '২,১০০+', icon: Briefcase },
+    { id: 'plumbing', name: 'প্লাম্বার ও স্যানিটারি', count: '১,৪০০+', icon: CheckCircle2 },
+    { id: 'carpentry', name: 'কাঠমিস্ত্রি', count: '৯৮০+', icon: Users },
   ];
 
   // Bento grid showcase workers (matching the Pinterest demo aesthetic)
@@ -48,7 +63,7 @@ const HomePage = () => {
       experience: '৭ বছর অভিজ্ঞতা',
       status: 'ভেরিফাইড স্কিল',
       dailyWage: '৳ ৯০০/দিন',
-      badge: '🔥 হট স্কিল',
+      badge: 'জনপ্রিয় দক্ষতা',
       skills: ['৩-ফেজ ওয়্যারিং', 'ডিবি বোর্ড সেটআপ', 'সোলার ইনভার্টার'],
       avatarBg: 'from-emerald-500 to-teal-700',
       initials: 'র',
@@ -63,7 +78,7 @@ const HomePage = () => {
       experience: '৫ বছর অভিজ্ঞতা',
       status: 'ভেরিফাইড স্কিল',
       dailyWage: '৳ ৮০০/দিন',
-      badge: '⚡ শীর্ষ রেটেড',
+      badge: 'শীর্ষ রেটিং',
       skills: ['প্যাটার্ন কাটিং', 'ওভারলক মেশিন', 'কোয়ালিটি ফিনিশিং'],
       avatarBg: 'from-purple-500 to-indigo-700',
       initials: 'ক',
@@ -78,7 +93,7 @@ const HomePage = () => {
       experience: '৬ বছর অভিজ্ঞতা',
       status: 'উপলব্ধ',
       dailyWage: '৳ ৭৫০/দিন',
-      badge: '✓ ইনস্ট্যান্ট বুকিং',
+      badge: 'দ্রুত বুকিং',
       skills: ['সিপিভিসি পাইপফিটিং', 'পাম্প মোটর', 'স্যানিটারি লাইন'],
       avatarBg: 'from-blue-500 to-cyan-700',
       initials: 'আ',
@@ -93,7 +108,7 @@ const HomePage = () => {
       experience: '৮ বছর অভিজ্ঞতা',
       status: 'বিআরটিএ লাইসেন্সপ্রাপ্ত',
       dailyWage: '৳ ১,১০০/দিন',
-      badge: '⭐ বিশ্বস্ত ড্রাইভার',
+      badge: 'বিশ্বস্ত ড্রাইভার',
       skills: ['হেভি লাইসেন্স', 'কনটেইনার মুভিং', 'নিরাপদ ড্রাইভিং'],
       avatarBg: 'from-amber-500 to-orange-700',
       initials: 'স',
@@ -103,6 +118,25 @@ const HomePage = () => {
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     navigate(`/jobs?search=${encodeURIComponent(searchQuery)}&location=${encodeURIComponent(selectedLocation)}`);
+  };
+
+  const handleExperienceSubmit = async (event) => {
+    event.preventDefault();
+    setExperienceLoading(true);
+    setExperienceMessage('');
+    try {
+      await experiencesService.submit({
+        ...experienceForm,
+        occupation: experienceForm.occupation || user?.workerProfile?.occupation || user?.employerProfile?.industry || '',
+        organization: experienceForm.organization || user?.employerProfile?.companyName || '',
+      });
+      setExperienceForm({ headline: '', occupation: user?.workerProfile?.occupation || user?.employerProfile?.industry || '', organization: user?.employerProfile?.companyName || '', location: '', rating: 5, story: '' });
+      setExperienceMessage('আপনার অভিজ্ঞতা জমা হয়েছে। প্রকাশের আগে আমাদের দল এটি পর্যালোচনা করবে।');
+    } catch (error) {
+      setExperienceMessage(error.message || 'অভিজ্ঞতা জমা করা যায়নি। আবার চেষ্টা করুন।');
+    } finally {
+      setExperienceLoading(false);
+    }
   };
 
   return (
@@ -198,7 +232,7 @@ const HomePage = () => {
                       : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
                   }`}
                 >
-                  {cat.icon && <span>{cat.icon}</span>}
+                  {cat.icon && <cat.icon size={15} aria-hidden="true" />}
                   <span>{cat.name}</span>
                   <span className="text-[11px] opacity-70">({cat.count})</span>
                 </button>
@@ -325,7 +359,7 @@ const HomePage = () => {
             {/* Card 1 */}
             <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
               <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-6 font-bold text-2xl">
-                💳
+                <CreditCard size={26} aria-hidden="true" />
               </div>
               <h4 className="text-xl font-bold text-slate-900 mb-3">ডিজিটাল স্কিল পাসপোর্ট</h4>
               <p className="text-slate-600 text-sm leading-relaxed mb-6">
@@ -346,7 +380,7 @@ const HomePage = () => {
             {/* Card 2 */}
             <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
               <div className="w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mb-6 font-bold text-2xl">
-                🤝
+                <Handshake size={26} aria-hidden="true" />
               </div>
               <h4 className="text-xl font-bold text-slate-900 mb-3">দালালমুক্ত সরাসরি নিয়োগ</h4>
               <p className="text-slate-600 text-sm leading-relaxed mb-6">
@@ -367,7 +401,7 @@ const HomePage = () => {
             {/* Card 3 */}
             <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
               <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mb-6 font-bold text-2xl">
-                🛡️
+                <ShieldCheck size={26} aria-hidden="true" />
               </div>
               <h4 className="text-xl font-bold text-slate-900 mb-3">সামাজিক নিরাপত্তা ও কল্যাণ</h4>
               <p className="text-slate-600 text-sm leading-relaxed mb-6">
@@ -383,6 +417,91 @@ const HomePage = () => {
                   <span>বিনামূল্যে সরকারি স্কিল ট্রেনিং সুবিধা</span>
                 </li>
               </ul>
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-[#f2f7f4] py-16 lg:py-20 border-y border-emerald-100">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid lg:grid-cols-[1fr_0.8fr] gap-10 items-start">
+              <div>
+                <div className="flex items-center gap-2 text-emerald-700 text-xs font-bold uppercase tracking-wider mb-3">
+                  <MessageSquareQuote size={17} />
+                  <span>কমিউনিটির অভিজ্ঞতা</span>
+                </div>
+                <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900">কাজের গল্প, মানুষের মুখে</h2>
+                <p className="text-slate-600 mt-3 max-w-xl">শ্রমিক ও নিয়োগকর্তারা তাদের বাস্তব অভিজ্ঞতা ভাগ করেন। প্রকাশিত গল্পগুলো যাচাই করে দেখুন।</p>
+
+                <div className="mt-8 grid sm:grid-cols-2 gap-4">
+                  {experiences.length ? experiences.map((experience) => (
+                    <article key={experience.id} className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h3 className="font-bold text-slate-900">{experience.headline}</h3>
+                          <p className="text-xs text-slate-500 mt-1">{experience.user?.name} · {experience.occupation}</p>
+                        </div>
+                        <span className="shrink-0 inline-flex items-center gap-1 text-amber-600 text-sm font-bold" aria-label={`${experience.rating} out of 5 stars`}>
+                          <Star size={15} fill="currentColor" /> {experience.rating}
+                        </span>
+                      </div>
+                      <p className="text-sm text-slate-600 leading-relaxed mt-4 line-clamp-4">{experience.story}</p>
+                      {(experience.organization || experience.location) && <p className="text-xs text-slate-500 mt-4">{[experience.organization, experience.location].filter(Boolean).join(' · ')}</p>}
+                    </article>
+                  )) : (
+                    <div className="sm:col-span-2 border border-dashed border-emerald-300 rounded-xl p-8 text-center text-slate-600">
+                      <MessageSquareQuote size={24} className="mx-auto mb-2 text-emerald-700" />
+                      <p className="font-semibold">এখনও কোনো অভিজ্ঞতা প্রকাশিত হয়নি</p>
+                      <p className="text-sm mt-1">প্রথম গল্পটি আপনার হতে পারে।</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm lg:sticky lg:top-6">
+                <h3 className="text-xl font-bold text-slate-900">আপনার অভিজ্ঞতা শেয়ার করুন</h3>
+                <p className="text-sm text-slate-500 mt-1">প্রতিটি গল্প প্রকাশের আগে মডারেটর যাচাই করবেন।</p>
+                {isLoggedIn ? (
+                  <form className="mt-5 space-y-4" onSubmit={handleExperienceSubmit}>
+                    <label className="block text-sm font-semibold text-slate-700">
+                      শিরোনাম
+                      <input required minLength={4} maxLength={100} value={experienceForm.headline} onChange={(event) => setExperienceForm({ ...experienceForm, headline: event.target.value })} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" placeholder="যেমন: শ্রমিকআইডিতে নতুন কাজ পেলাম" />
+                    </label>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <label className="block text-sm font-semibold text-slate-700">
+                        পেশা
+                        <input required minLength={2} maxLength={80} value={experienceForm.occupation || user?.workerProfile?.occupation || user?.employerProfile?.industry || ''} onChange={(event) => setExperienceForm({ ...experienceForm, occupation: event.target.value })} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
+                      </label>
+                      <label className="block text-sm font-semibold text-slate-700">
+                        প্রতিষ্ঠান
+                        <input maxLength={100} value={experienceForm.organization || user?.employerProfile?.companyName || ''} onChange={(event) => setExperienceForm({ ...experienceForm, organization: event.target.value })} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
+                      </label>
+                    </div>
+                    <label className="block text-sm font-semibold text-slate-700">
+                      জেলা বা অবস্থান
+                      <input maxLength={100} value={experienceForm.location} onChange={(event) => setExperienceForm({ ...experienceForm, location: event.target.value })} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
+                    </label>
+                    <label className="block text-sm font-semibold text-slate-700">
+                      আপনার গল্প
+                      <textarea required minLength={40} maxLength={2000} rows={5} value={experienceForm.story} onChange={(event) => setExperienceForm({ ...experienceForm, story: event.target.value })} className="mt-1.5 w-full resize-y rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" placeholder="আপনার কাজ খোঁজা, নিয়োগ বা কাজের অভিজ্ঞতা লিখুন (কমপক্ষে ৪০ অক্ষর)" />
+                    </label>
+                    <label className="block text-sm font-semibold text-slate-700">
+                      রেটিং
+                      <select value={experienceForm.rating} onChange={(event) => setExperienceForm({ ...experienceForm, rating: Number(event.target.value) })} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100">
+                        {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} / 5</option>)}
+                      </select>
+                    </label>
+                    {experienceMessage && <p role="status" className="text-sm text-emerald-700">{experienceMessage}</p>}
+                    <button type="submit" disabled={experienceLoading} className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60">
+                      <Send size={16} /> {experienceLoading ? 'জমা হচ্ছে...' : 'পর্যালোচনার জন্য জমা দিন'}
+                    </button>
+                  </form>
+                ) : (
+                  <div className="mt-5 rounded-lg bg-emerald-50 p-4 text-sm text-slate-700">
+                    গল্প জমা দিতে আপনার অ্যাকাউন্টে লগইন করুন।
+                    <Link to="/login" className="ml-1 font-bold text-emerald-800 underline">লগইন করুন</Link>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </section>

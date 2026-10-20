@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Heart, MapPin, Phone, Mail } from 'lucide-react';
+import { ShieldCheck, MapPin, Phone, Mail } from 'lucide-react';
 import Logo from './Logo';
 
 const Footer = () => {
@@ -98,10 +98,9 @@ const Footer = () => {
 
         {/* Bottom Bar */}
         <div className="border-t border-slate-800/80 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© {currentYear} শ্রমিকআইডি (ShramikID). সর্বস্বত্ব সংরক্ষিত।</p>
+          <p>Copyright {currentYear} শ্রমিকআইডি (ShramikID). সর্বস্বত্ব সংরক্ষিত।</p>
           <div className="flex items-center gap-2">
             <span>বাংলাদেশের শ্রমজীবী মানুষের কল্যাণে নিবেদিত</span>
-            <Heart size={14} className="text-red-500 fill-red-500 inline" />
           </div>
         </div>
       </div>

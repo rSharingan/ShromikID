@@ -42,10 +42,10 @@ const RegisterRoleSelectionPage = () => {
                   </p>
                 </div>
                 <div className="space-y-2 text-xs font-semibold text-slate-600 pt-2 text-left bg-slate-50 p-4 rounded-2xl">
-                  <div>✓ ডিজিটাল স্কিল পাসপোর্ট</div>
-                  <div>✓ সরাসরি কাজের সার্কুলার</div>
-                  <div>✓ দক্ষতা ও প্রশিক্ষণ সনদ</div>
-                  <div>✓ কল্যাণ ও বীমা সুবিধা</div>
+                  <div>ডিজিটাল স্কিল পাসপোর্ট</div>
+                  <div>সরাসরি কাজের সার্কুলার</div>
+                  <div>দক্ষতা ও প্রশিক্ষণ সনদ</div>
+                  <div>কল্যাণ ও বীমা সুবিধা</div>
                 </div>
               </div>
               <div className="mt-6">
@@ -75,10 +75,10 @@ const RegisterRoleSelectionPage = () => {
                   </p>
                 </div>
                 <div className="space-y-2 text-xs font-semibold text-slate-600 pt-2 text-left bg-slate-50 p-4 rounded-2xl">
-                  <div>✓ যাচাইকৃত কর্মী ডাটাবেজ</div>
-                  <div>✓ সরাসরি কাজের পোস্ট</div>
-                  <div>✓ সহজ আবেদন ব্যবস্থাপনা</div>
-                  <div>✓ ভেরিফাইড কোম্পানি প্রোফাইল</div>
+                  <div>যাচাইকৃত কর্মী ডাটাবেজ</div>
+                  <div>সরাসরি কাজের পোস্ট</div>
+                  <div>সহজ আবেদন ব্যবস্থাপনা</div>
+                  <div>ভেরিফাইড কোম্পানি প্রোফাইল</div>
                 </div>
               </div>
               <div className="mt-6">
@@ -108,10 +108,10 @@ const RegisterRoleSelectionPage = () => {
                   </p>
                 </div>
                 <div className="space-y-2 text-xs font-semibold text-slate-600 pt-2 text-left bg-slate-50 p-4 rounded-2xl">
-                  <div>✓ সেন্ট্রাল ড্যাশবোর্ড</div>
-                  <div>✓ ভেরিফিকেশন কিউ</div>
-                  <div>✓ অভিযোগ ও রিভিউ নিয়ন্ত্রণ</div>
-                  <div>✓ সামগ্রিক পরিসংখ্যান</div>
+                  <div>সেন্ট্রাল ড্যাশবোর্ড</div>
+                  <div>ভেরিফিকেশন কিউ</div>
+                  <div>অভিযোগ ও রিভিউ নিয়ন্ত্রণ</div>
+                  <div>সামগ্রিক পরিসংখ্যান</div>
                 </div>
               </div>
               <div className="mt-6">

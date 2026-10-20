@@ -33,6 +33,8 @@ import AdminJobsPage from './pages/admin/AdminJobsPage';
 
 // Error Pages
 import NotFoundPage from './pages/errors/NotFoundPage';
+import VoiceDemoPage from './pages/public/VoiceDemoPage';
+import EmergencyPage from './pages/public/EmergencyPage';
 
 function App() {
   return (
@@ -52,6 +54,8 @@ function App() {
         <Route path="/jobs/:id" element={<JobDetailsPage />} />
         <Route path="/training" element={<HowItWorksPage />} />
         <Route path="/contact" element={<AboutPage />} />
+        <Route path="/voice-demo" element={<VoiceDemoPage />} />
+        <Route path="/emergency" element={<EmergencyPage />} />
         
         {/* Worker Routes */}
         <Route path="/worker/dashboard" element={<ProtectedRoute requiredRole="worker"><WorkerDashboard /></ProtectedRoute>} />

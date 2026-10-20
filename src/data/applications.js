@@ -33,9 +33,9 @@ export const getApplicationsByJobId = (jobId) => {
 };
 
 export const applicationStatuses = {
-  applied: { label: 'আবেদন জমা পড়েছে', color: 'info', icon: '📤' },
-  shortlisted: { label: 'বাছাইকৃত (শর্টলিস্টেড)', color: 'success', icon: '✓' },
-  interview: { label: 'সাক্ষাৎকার আহ্বান', color: 'warning', icon: '👤' },
-  accepted: { label: 'অনুমোদিত / গৃহীত', color: 'success', icon: '✓✓' },
-  rejected: { label: 'বাতিলকৃত', color: 'error', icon: '✗' },
+  applied: { label: 'আবেদন জমা পড়েছে', color: 'info' },
+  shortlisted: { label: 'বাছাইকৃত (শর্টলিস্টেড)', color: 'success' },
+  interview: { label: 'সাক্ষাৎকার আহ্বান', color: 'warning' },
+  accepted: { label: 'অনুমোদিত / গৃহীত', color: 'success' },
+  rejected: { label: 'বাতিলকৃত', color: 'error' },
 };

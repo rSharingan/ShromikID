@@ -1,5 +1,4 @@
-import React from 'react';
-import { Star, MessageCircle } from 'lucide-react';
+import { Star, BadgeCheck } from 'lucide-react';
 import Card from './Card';
 import Avatar from './Avatar';
 
@@ -41,7 +40,7 @@ const ReviewCard = ({
         <div className="flex items-center justify-between pt-3 border-t border-gray-200 text-xs text-gray-500">
           <span>{review.date}</span>
           {review.verified && (
-            <span className="text-emerald-600 font-medium">✓ যাচাইকৃত পর্যালোচনা</span>
+            <span className="inline-flex items-center gap-1 text-emerald-600 font-medium"><BadgeCheck size={14} /> যাচাইকৃত পর্যালোচনা</span>
           )}
         </div>
       </div>

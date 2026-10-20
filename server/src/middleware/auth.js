@@ -40,8 +40,17 @@ export const requireAuth = async (req, res, next) => {
       });
     }
 
+    if (user.role !== 'admin' && user.verificationStatus !== 'verified') {
+      return res.status(403).json({
+        success: false,
+        code: 'ACCOUNT_NOT_APPROVED',
+        message: 'আপনার অ্যাকাউন্ট অ্যাডমিন অনুমোদনের অপেক্ষায় আছে।',
+      });
+    }
+
     // Attach sanitized user to request object
-    const { passwordHash, ...sanitizedUser } = user;
+    const sanitizedUser = { ...user };
+    delete sanitizedUser.passwordHash;
     req.user = sanitizedUser;
     next();
   } catch (error) {
@@ -100,11 +109,12 @@ export const optionalAuth = async (req, res, next) => {
         },
       });
       if (user) {
-        const { passwordHash, ...sanitizedUser } = user;
+        const sanitizedUser = { ...user };
+        delete sanitizedUser.passwordHash;
         req.user = sanitizedUser;
       }
     }
-  } catch (err) {
+  } catch {
     // Ignore invalid optional tokens
   }
   next();
