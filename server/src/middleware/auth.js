@@ -1,7 +1,6 @@
 import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma.js';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'shramikid_super_secret_jwt_key_2026_bd_secure_token';
+import { getJwtSecret } from '../lib/jwt.js';
 
 /**
  * Authentication Middleware: Validates Bearer token and populates req.user
@@ -17,7 +16,7 @@ export const requireAuth = async (req, res, next) => {
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, getJwtSecret());
 
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
@@ -100,7 +99,7 @@ export const optionalAuth = async (req, res, next) => {
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.split(' ')[1];
-      const decoded = jwt.verify(token, JWT_SECRET);
+      const decoded = jwt.verify(token, getJwtSecret());
       const user = await prisma.user.findUnique({
         where: { id: decoded.userId },
         include: {

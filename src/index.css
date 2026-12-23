@@ -91,3 +91,108 @@ input:focus-visible {
 .container {
   @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
 }
+
+/* Skill passport and dashboard surfaces */
+.flag-banner h1,
+.flag-banner h1 + p {
+  color: white;
+}
+
+.flag-banner .passport-card {
+  border: 1px solid rgb(255 255 255 / 32%);
+}
+
+.company-strip {
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+}
+
+.company-track {
+  display: flex;
+  width: max-content;
+  animation: company-scroll linear infinite;
+}
+
+.company-set {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.company-set span {
+  padding-inline: clamp(24px, 3vw, 64px);
+}
+
+.paused .company-track,
+.company-strip:hover .company-track {
+  animation-play-state: paused;
+}
+
+@keyframes company-scroll {
+  to { transform: translateX(-50%); }
+}
+
+.passport-card {
+  box-shadow: 0 12px 24px rgb(18 38 32 / 10%);
+}
+
+.passport-slot,
+.passport-profile::before {
+  width: 52px;
+  height: 8px;
+  margin: 16px auto 0;
+  border-radius: 4px;
+  background: #faf9f5;
+}
+
+.passport-dashboard .passport-profile {
+  position: relative;
+  padding-top: 36px;
+}
+
+.passport-profile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  background: #e3e8e6;
+}
+
+.passport-dashboard {
+  height: 100dvh;
+}
+
+.passport-dashboard main {
+  width: 100%;
+  max-width: 1560px;
+  margin-inline: auto;
+}
+
+.passport-dashboard aside nav :is(button, a) {
+  min-height: 36px;
+  font-size: 14px;
+}
+
+.passport-dashboard aside nav svg,
+.passport-home button svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.5;
+  flex-shrink: 0;
+}
+
+:is(.passport-dashboard, .passport-home) {
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.passport-dashboard, .passport-home) :is(button, a):focus-visible {
+  outline: 3px solid #0d9488;
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .passport-dashboard aside nav :is(button, a) {
+    min-height: 44px;
+  }
+}

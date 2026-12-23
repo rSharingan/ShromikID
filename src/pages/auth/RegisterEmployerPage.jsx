@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import RegistrationLocation from '../../components/common/RegistrationLocation';
+import { parseLocation } from '../../utils/location';
 import { useNavigate, Link } from 'react-router-dom';
 import PublicLayout from '../../components/layouts/PublicLayout';
 import { Button, Card } from '../../components/common';
@@ -30,6 +32,7 @@ const RegisterEmployerPage = () => {
     district: '',
     upazila: '',
     address: '',
+    mapLocation: '',
 
     // Step 4 - Business Details
     employeeCount: '1-10',
@@ -79,6 +82,7 @@ const RegisterEmployerPage = () => {
     } else if (step === 2) {
       if (!formData.contactPerson.trim()) newErrors.contactPerson = 'দায়িত্বপ্রাপ্ত ব্যক্তির নাম লিখুন';
     } else if (step === 3) {
+      if (!parseLocation(formData.mapLocation)) newErrors.mapLocation = 'ম্যাপের সঠিক অক্ষাংশ ও দ্রাঘিমাংশ দিন।';
       if (!formData.division) newErrors.division = 'বিভাগ নির্বাচন করুন';
       if (!formData.district.trim()) newErrors.district = 'জেলার নাম লিখুন';
     } else if (step === 5) {
@@ -118,6 +122,7 @@ const RegisterEmployerPage = () => {
         district: formData.district,
         upazila: formData.upazila,
         address: formData.address,
+        mapLocation: parseLocation(formData.mapLocation),
         website: formData.website,
         contactPerson: formData.contactPerson,
         contactPhone: formData.contactPhone || formData.phone,
@@ -317,6 +322,11 @@ const RegisterEmployerPage = () => {
                     className="w-full text-sm px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
+                <RegistrationLocation company
+                  value={formData.mapLocation}
+                  onChange={value => handleInputChange('mapLocation', value)}
+                  error={errors.mapLocation}
+                />
               </div>
             )}
 

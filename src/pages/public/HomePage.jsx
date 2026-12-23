@@ -1,4 +1,9 @@
-import { useEffect, useState } from 'react';
+import { passportExamples } from '../../data/passportExamples';
+import { useEffect, useRef, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
+import { jobsService } from '../../services/api';
+import CompanyLogo from '../../components/common/CompanyLogo';
+import { jobs } from '../../data/jobs';
 import { Link, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../components/layouts/PublicLayout';
 import { Button, InteractiveCardScroll } from '../../components/common';
@@ -15,7 +20,7 @@ import {
   Zap,
   Star,
   ArrowRight,
-  Sparkles,
+  BadgeCheck,
   Check,
   Building2,
   CreditCard,
@@ -23,6 +28,68 @@ import {
   MessageSquareQuote,
   Send,
 } from 'lucide-react';
+
+function FlagBanner({ children }) {
+  const video = useRef(null);
+  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [companies, setCompanies] = useState([]);
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setPaused(preference.matches);
+    preference.addEventListener('change', update);
+    jobsService.getJobs({ limit: 60 }).then(({ data }) => {
+      const employers = new Map();
+      for (const job of data) {
+        const name = job.employer?.employerProfile?.companyName || job.company;
+        if (name) employers.set(job.employer?.id || name, { name, logo: job.employer?.avatar });
+      }
+      setCompanies([...employers]);
+    }).catch(() => setCompanies([]));
+    return () => preference.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    if (paused) video.current.pause();
+    else video.current.play().catch(() => {});
+  }, [paused]);
+
+  const entries = companies.length ? companies : [...new Set(jobs.map(job => job.company))].map(name => [name, { name }]);
+  const repeats = Math.ceil(12 / entries.length);
+  return (
+    <div className={paused ? 'flag-banner paused' : 'flag-banner'}>
+      <div className="relative isolate overflow-hidden bg-emerald-950">
+        <video ref={video} muted loop playsInline preload="none" aria-hidden="true"
+          poster="/bangladesh-flag.jpg" src="/bangladesh-flag.mp4"
+          className="absolute inset-0 -z-20 h-full w-full object-cover" />
+        <div className="absolute inset-0 -z-10 bg-[#021f20]/60" />
+        {children}
+        <button type="button" onClick={() => setPaused(!paused)}
+          aria-label={paused ? 'অ্যানিমেশন চালু করুন' : 'অ্যানিমেশন থামান'}
+          className="absolute bottom-2 left-3 rounded-full border border-white/40 bg-black/40 p-2 text-white hover:bg-black/70">
+          {paused ? <Play size={16} /> : <Pause size={16} />}
+        </button>
+      </div>
+      <div className="overflow-hidden bg-white py-6 text-center">
+        <p className="mb-4 text-sm text-slate-600">{companies.length ? 'নিয়োগ দিচ্ছে যেসব প্রতিষ্ঠান' : 'প্রতিষ্ঠানের নমুনা'}</p>
+        <div className="company-strip">
+          <div className="company-track" style={{ animationDuration: `${repeats * entries.length * 5}s` }}>
+            {Array.from({ length: repeats * 2 }, (_, index) => (
+              <div className="company-set" key={index} aria-hidden={index > 0}>
+                {entries.map(([id, { name, logo }]) => (
+                  <span key={id} className="flex items-center gap-3">
+                    <CompanyLogo src={logo} className="h-10 w-14" />
+                    {name}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -65,13 +132,12 @@ const HomePage = () => {
       dailyWage: '৳ ৯০০/দিন',
       badge: 'জনপ্রিয় দক্ষতা',
       skills: ['৩-ফেজ ওয়্যারিং', 'ডিবি বোর্ড সেটআপ', 'সোলার ইনভার্টার'],
-      avatarBg: 'from-emerald-500 to-teal-700',
       initials: 'র',
     },
     {
       id: 'SHR-W-2026-000202',
       name: 'মোসাঃ করিমা বেগম',
-      occupation: 'মাস্টার ট্রেইলার ও স্যাম্পল মেকার',
+      occupation: 'মাস্টার টেইলার ও স্যাম্পল মেকার',
       location: 'আগ্রাবাদ, চট্টগ্রাম',
       rating: 4.8,
       reviews: 19,
@@ -80,7 +146,6 @@ const HomePage = () => {
       dailyWage: '৳ ৮০০/দিন',
       badge: 'শীর্ষ রেটিং',
       skills: ['প্যাটার্ন কাটিং', 'ওভারলক মেশিন', 'কোয়ালিটি ফিনিশিং'],
-      avatarBg: 'from-purple-500 to-indigo-700',
       initials: 'ক',
     },
     {
@@ -95,7 +160,6 @@ const HomePage = () => {
       dailyWage: '৳ ৭৫০/দিন',
       badge: 'দ্রুত বুকিং',
       skills: ['সিপিভিসি পাইপফিটিং', 'পাম্প মোটর', 'স্যানিটারি লাইন'],
-      avatarBg: 'from-blue-500 to-cyan-700',
       initials: 'আ',
     },
     {
@@ -110,10 +174,11 @@ const HomePage = () => {
       dailyWage: '৳ ১,১০০/দিন',
       badge: 'বিশ্বস্ত ড্রাইভার',
       skills: ['হেভি লাইসেন্স', 'কনটেইনার মুভিং', 'নিরাপদ ড্রাইভিং'],
-      avatarBg: 'from-amber-500 to-orange-700',
       initials: 'স',
     },
   ];
+
+  const featured = passportExamples.find(worker => worker.category === selectedCategory) ?? passportExamples[0];
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -141,67 +206,36 @@ const HomePage = () => {
 
   return (
     <PublicLayout>
-      <div className="bg-slate-50 min-h-screen">
-        {/* ======================================================== */}
-        {/* 1. HERO SECTION (Inspired by 2026 Modern Landing UI Demo) */}
-        {/* ======================================================== */}
-        <section className="relative overflow-hidden pt-8 pb-16 lg:pt-14 lg:pb-24">
-          {/* Ambient Glows */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[600px] pointer-events-none">
-            <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-400/15 rounded-full blur-3xl" />
-            <div className="absolute top-20 right-1/4 w-[450px] h-[450px] bg-teal-300/20 rounded-full blur-3xl" />
-          </div>
-
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            {/* Top Pill Announcement */}
-            <div className="flex justify-center mb-6">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs sm:text-sm font-semibold shadow-sm hover:bg-emerald-100 transition-colors">
-                <Sparkles size={16} className="text-emerald-600 animate-spin" />
-                <span>বাংলাদেশের প্রথম জাতীয় ডিজিটাল স্কিল পাসপোর্ট প্ল্যাটফর্ম</span>
-                <span className="hidden sm:inline bg-emerald-600 text-white text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-bold">
-                  নতুন
-                </span>
-              </div>
-            </div>
-
-            {/* Main Headline */}
-            <div className="text-center max-w-4xl mx-auto space-y-4 mb-10">
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
-                আপনার দক্ষতা। আপনার কাজ।{' '}
-                <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 bg-clip-text text-transparent">
-                  আপনার ডিজিটাল পরিচয়।
-                </span>
-              </h1>
-              <p className="text-lg sm:text-xl text-slate-600 max-w-2xl mx-auto leading-relaxed">
-                বাংলাদেশের ৫ কোটিরও বেশি অপ্রাতিষ্ঠানিক শ্রমজীবীদের জন্য সরাসরি কাজের সুযোগ, সরকারি স্বীকৃতি ও বিশ্বস্ত নিয়োগ ব্যবস্থা।
-              </p>
-            </div>
-
-            {/* Floating Search Hub (Modern 2026 UI Bar) */}
-            <div className="max-w-3xl mx-auto mb-14">
+      <div className="passport-home bg-[#faf9f5] text-slate-900">
+        <FlagBanner>
+          <div className="container grid items-center gap-10 pt-12 pb-14 lg:grid-cols-2 lg:gap-16 lg:py-20">
+            <div>
+              <p className="mb-4 text-sm font-medium text-emerald-100">বাংলাদেশের প্রথম জাতীয় ডিজিটাল স্কিল পাসপোর্ট প্ল্যাটফর্ম</p>
+              <h1 className="text-3xl font-semibold sm:text-5xl lg:text-[48px] !leading-[1.3]">দক্ষতা দেখান<br />জেলাভিত্তিক কাজ খুঁজুন</h1>
+              <p className="mb-6 mt-4 max-w-lg text-lg text-slate-600">বাংলাদেশের ৫ কোটিরও বেশি অপ্রাতিষ্ঠানিক শ্রমজীবীর জন্য কাজের সুযোগ, সরকারি স্বীকৃতি ও বিশ্বস্ত নিয়োগ ব্যবস্থা</p>
               <form
                 onSubmit={handleSearchSubmit}
-                className="p-2 sm:p-3 bg-white/90 backdrop-blur-xl rounded-2xl sm:rounded-full border border-slate-200 shadow-xl shadow-slate-200/60 flex flex-col sm:flex-row items-center gap-2"
+                className="grid gap-2 sm:grid-cols-[1fr_10rem] lg:grid-cols-[1fr_11rem]"
               >
-                <div className="flex items-center gap-3 px-4 py-2 w-full sm:w-1/2 border-b sm:border-b-0 sm:border-r border-slate-100">
+                <div className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-3 focus-within:ring-2 focus-within:ring-emerald-700">
                   <Search size={20} className="text-emerald-600 flex-shrink-0" />
                   <input
                     type="text"
-                    placeholder="পেশা বা কাজ খুঁজুন (যেমন: ইলেকট্রিশিয়ান, রাজমিস্ত্রি)..."
+                    aria-label="পেশা বা কাজ" placeholder="পেশা বা কাজ"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full bg-transparent text-sm sm:text-base text-slate-900 placeholder-slate-400 focus:outline-none"
                   />
                 </div>
 
-                <div className="flex items-center gap-3 px-4 py-2 w-full sm:w-1/3">
+                <div className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-3 focus-within:ring-2 focus-within:ring-emerald-700">
                   <MapPin size={18} className="text-slate-400 flex-shrink-0" />
-                  <select
+                  <select aria-label="জেলা"
                     value={selectedLocation}
                     onChange={(e) => setSelectedLocation(e.target.value)}
                     className="w-full bg-transparent text-sm text-slate-700 focus:outline-none cursor-pointer"
                   >
-                    <option value="">সমগ্র বাংলাদেশ (সকল জেলা)</option>
+                    <option value="">সকল জেলা</option>
                     <option value="Dhaka">ঢাকা জেলা</option>
                     <option value="Chittagong">চট্টগ্রাম জেলা</option>
                     <option value="Sylhet">সিলেট জেলা</option>
@@ -212,44 +246,81 @@ const HomePage = () => {
 
                 <button
                   type="submit"
-                  className="w-full sm:w-auto px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl sm:rounded-full text-sm sm:text-base shadow-lg shadow-emerald-600/30 hover:shadow-emerald-600/50 transition-all flex items-center justify-center gap-2 group flex-shrink-0"
+                  className="flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-6 py-3 text-white font-semibold hover:bg-emerald-900 sm:col-span-2"
                 >
                   <span>কাজ খুঁজুন</span>
                   <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
                 </button>
               </form>
             </div>
-
+            <div className="mx-auto w-full max-w-lg">
+              <article aria-label="স্কিল পাসপোর্টের নমুনা" className="passport-card overflow-hidden rounded-2xl bg-[#104739] text-white">
+                <div className="passport-slot" />
+                <div className="flex items-center justify-between gap-2 border-b border-white/20 px-5 py-4 sm:px-8">
+                  <span className="text-xl font-semibold">শ্রমিক আইডি</span>
+                  <span className="text-sm text-emerald-100">ডিজিটাল স্কিল পাসপোর্ট</span>
+                </div>
+                <div className="flex items-center gap-4 p-5 sm:gap-6 sm:p-8">
+                  <div className="grid h-24 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#e2ecda] text-4xl text-emerald-950">
+                    {featured.photo ? (
+                      <img src={featured.photo} alt={featured.name} width="80" height="96" className="h-full w-full object-cover" />
+                    ) : featured.initials}
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-medium sm:text-3xl">{featured.name}</h2>
+                    <p className="mt-1">{featured.occupation}</p>
+                    <p className="mt-2 text-sm text-emerald-100">{featured.location} · {featured.experience}</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0b372e] pl-5 pr-16 py-4 sm:px-8">
+                  <span className="font-mono text-sm">{featured.id}</span>
+                  <span className="flex items-center gap-2 text-sm text-emerald-100"><BadgeCheck size={18} />{featured.certificateIssuer}</span>
+                </div>
+              </article>
+              <p className="mt-3 text-center text-sm text-white">স্কিল পাসপোর্টের নমুনা</p>
+            </div>
+          </div>
+        </FlagBanner>
+        <section className="container pb-12">
+          <div className="my-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-200 bg-white p-5">
+            <div>
+              <h2 className="text-xl font-semibold">বাসায় মেরামতের জন্য কর্মী দরকার?</h2>
+              <p className="text-slate-600">জরুরি কাজ বা কয়েক দিনের প্রকল্পের জন্য সময় ও মজুরি ঠিক করে বিজ্ঞপ্তি দিন</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link to="/temporary-work" className="font-medium text-emerald-800">অস্থায়ী কাজ দেখুন</Link>
+              <Link to="/temporary-work?post=1" className="rounded-lg bg-emerald-800 px-4 py-3 text-white hover:bg-emerald-900 hover:text-white">কর্মী চাই</Link>
+            </div>
+          </div>
+          <div>
             {/* Interactive Category Pills */}
-            <div className="flex items-center justify-center gap-2 sm:gap-3 flex-wrap mb-16">
+            <div className="flex items-center gap-2 flex-wrap border-t border-slate-200 py-6">
               {categories.map((cat) => (
                 <button
                   key={cat.id}
+                  aria-pressed={selectedCategory === cat.id}
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-2 border ${
+                  className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors duration-200 flex items-center gap-2 border ${
                     selectedCategory === cat.id
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-md scale-105'
+                      ? 'bg-slate-900 text-white border-slate-900'
                       : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
                   }`}
                 >
                   {cat.icon && <cat.icon size={15} aria-hidden="true" />}
                   <span>{cat.name}</span>
-                  <span className="text-[11px] opacity-70">({cat.count})</span>
+                  <span className="text-xs opacity-70">({cat.count})</span>
                 </button>
               ))}
             </div>
 
-            {/* ======================================================== */}
-            {/* 2. BENTO SHOWCASE GRID (Inspired by Pinterest Demo Video) */}
-            {/* ======================================================== */}
-            <div className="bg-gradient-to-b from-white to-slate-100/80 rounded-3xl p-6 sm:p-10 border border-slate-200/90 shadow-2xl relative overflow-hidden">
+            <div className="py-6 relative overflow-hidden">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                 <div>
-                  <div className="flex items-center gap-2 text-emerald-600 font-bold text-xs uppercase tracking-wider mb-1">
+                  <div className="flex items-center gap-2 text-emerald-600 font-semibold text-xs mb-1">
                     <ShieldCheck size={16} />
                     <span>জাতীয় ডাটাবেজ দ্বারা যাচাইকৃত</span>
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                  <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900">
                     সেরা রেটেড ও উপলব্ধ দক্ষ শ্রমিক
                   </h2>
                 </div>
@@ -266,15 +337,15 @@ const HomePage = () => {
                 {showcaseWorkers.map((worker) => (
                   <div
                     key={worker.id}
-                    className="bg-white rounded-2xl p-5 border border-slate-200/80 hover:border-emerald-400 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group"
+                    className="bg-white rounded-2xl p-5 border border-slate-200/80 hover:border-emerald-400 shadow-sm transition-colors duration-150 flex flex-col justify-between group"
                   >
                     <div>
                       {/* Top Badge & Status */}
                       <div className="flex items-center justify-between mb-4">
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                           {worker.badge}
                         </span>
-                        <div className="flex items-center gap-1 text-xs font-bold text-slate-700">
+                        <div className="flex items-center gap-1 text-xs font-semibold text-slate-700">
                           <Star size={14} className="text-amber-400 fill-amber-400" />
                           <span>{worker.rating}</span>
                           <span className="text-slate-400 font-normal">({worker.reviews})</span>
@@ -284,12 +355,12 @@ const HomePage = () => {
                       {/* Avatar & Info */}
                       <div className="flex items-center gap-3 mb-4">
                         <div
-                          className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${worker.avatarBg} flex items-center justify-center text-white font-bold text-lg shadow-md group-hover:scale-105 transition-transform`}
+                          className={`w-12 h-12 rounded-2xl bg-emerald-800 flex items-center justify-center text-white font-semibold text-lg transition-transform`}
                         >
                           {worker.initials}
                         </div>
                         <div>
-                          <h3 className="font-bold text-slate-900 text-base group-hover:text-emerald-600 transition-colors">
+                          <h3 className="font-semibold text-slate-900 text-base group-hover:text-emerald-600 transition-colors">
                             {worker.name}
                           </h3>
                           <p className="text-xs text-slate-500 flex items-center gap-1">
@@ -301,8 +372,8 @@ const HomePage = () => {
 
                       {/* Occupation & Experience */}
                       <div className="bg-slate-50 p-2.5 rounded-xl mb-3 border border-slate-100">
-                        <p className="text-xs font-bold text-slate-800">{worker.occupation}</p>
-                        <p className="text-[11px] text-slate-500">{worker.experience}</p>
+                        <p className="text-xs font-semibold text-slate-800">{worker.occupation}</p>
+                        <p className="text-xs text-slate-500">{worker.experience}</p>
                       </div>
 
                       {/* Skills Tags */}
@@ -310,7 +381,7 @@ const HomePage = () => {
                         {worker.skills.map((skill, idx) => (
                           <span
                             key={idx}
-                            className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-700"
+                            className="px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700"
                           >
                             {skill}
                           </span>
@@ -321,11 +392,11 @@ const HomePage = () => {
                     {/* Bottom Action & Wage */}
                     <div className="pt-3 border-t border-slate-100 flex items-center justify-between mt-2">
                       <div>
-                        <span className="text-[10px] text-slate-400 block">মজুরি রেট</span>
-                        <span className="text-xs font-bold text-emerald-700">{worker.dailyWage}</span>
+                        <span className="text-xs text-slate-400 block">মজুরি রেট</span>
+                        <span className="text-xs font-semibold text-emerald-700">{worker.dailyWage}</span>
                       </div>
                       <Link to="/register/employer">
-                        <button className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 rounded-lg text-xs font-bold transition-colors">
+                        <button className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 rounded-lg text-xs font-semibold transition-colors">
                           নিয়োগ দিন
                         </button>
                       </Link>
@@ -337,31 +408,26 @@ const HomePage = () => {
           </div>
         </section>
 
-        {/* ======================================================== */}
-        {/* INTERACTIVE CARD SCROLL (Dribbble 3D Carousel Feature)    */}
-        {/* ======================================================== */}
         <InteractiveCardScroll />
 
-        {/* ======================================================== */}
-        {/* 3. CORE BENEFITS & VALUE PILLARS (Modern Bento Design)   */}
-        {/* ======================================================== */}
+        {/* 3. CORE BENEFITS & VALUE PILLARS (Modern Bento Design) */}
         <section className="py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-14">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-emerald-600 mb-2">
+            <h2 className="text-xs font-semibold text-emerald-600 mb-2">
               কেন শ্রমিকআইডি প্রয়োজন?
             </h2>
-            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900">
+            <h3 className="text-3xl sm:text-4xl font-semibold text-slate-900">
               অপ্রাতিষ্ঠানিক শ্রমজীবী ও নিয়োগকর্তাদের আধুনিক সেতু
             </h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Card 1 */}
-            <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-6 font-bold text-2xl">
+            <div className="bg-white rounded-2xl p-8 border border-slate-200/80 transition-colors duration-150">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-6 font-semibold text-2xl">
                 <CreditCard size={26} aria-hidden="true" />
               </div>
-              <h4 className="text-xl font-bold text-slate-900 mb-3">ডিজিটাল স্কিল পাসপোর্ট</h4>
+              <h4 className="text-xl font-semibold text-slate-900 mb-3">ডিজিটাল স্কিল পাসপোর্ট</h4>
               <p className="text-slate-600 text-sm leading-relaxed mb-6">
                 স্থায়ী কিউআর কোড এবং অনন্য আইডি (যেমন: <code>SHR-W-2026-XXXXX</code>) যা আপনার বিগত কাজের ইতিহাস ও দক্ষতার প্রমাণ হিসেবে কাজ করে।
               </p>
@@ -378,11 +444,11 @@ const HomePage = () => {
             </div>
 
             {/* Card 2 */}
-            <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-              <div className="w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mb-6 font-bold text-2xl">
+            <div className="bg-white rounded-2xl p-8 border border-slate-200/80 transition-colors duration-150">
+              <div className="w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mb-6 font-semibold text-2xl">
                 <Handshake size={26} aria-hidden="true" />
               </div>
-              <h4 className="text-xl font-bold text-slate-900 mb-3">দালালমুক্ত সরাসরি নিয়োগ</h4>
+              <h4 className="text-xl font-semibold text-slate-900 mb-3">দালালমুক্ত সরাসরি নিয়োগ</h4>
               <p className="text-slate-600 text-sm leading-relaxed mb-6">
                 কোনো মধ্যস্বত্বভোগী বা দালালের কমিশন ছাড়াই ঠিকাদার, প্রতিষ্ঠান ও গৃহমালিকদের সাথে সরাসরি যোগাযোগ এবং ন্যায্য পারিশ্রমিক নিশ্চিতকরণ।
               </p>
@@ -399,11 +465,11 @@ const HomePage = () => {
             </div>
 
             {/* Card 3 */}
-            <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-              <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mb-6 font-bold text-2xl">
+            <div className="bg-white rounded-2xl p-8 border border-slate-200/80 transition-colors duration-150">
+              <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mb-6 font-semibold text-2xl">
                 <ShieldCheck size={26} aria-hidden="true" />
               </div>
-              <h4 className="text-xl font-bold text-slate-900 mb-3">সামাজিক নিরাপত্তা ও কল্যাণ</h4>
+              <h4 className="text-xl font-semibold text-slate-900 mb-3">সামাজিক নিরাপত্তা ও কল্যাণ</h4>
               <p className="text-slate-600 text-sm leading-relaxed mb-6">
                 কর্মক্ষেত্রে দুর্ঘটনা বীমা, জরুরি চিকিৎসা ভাতা এবং শ্রমিক কল্যাণ তহবিলের সুযোগ সুবিধা যা শ্রমিকের পরিবারকে নিরাপত্তা দেয়।
               </p>
@@ -425,11 +491,11 @@ const HomePage = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid lg:grid-cols-[1fr_0.8fr] gap-10 items-start">
               <div>
-                <div className="flex items-center gap-2 text-emerald-700 text-xs font-bold uppercase tracking-wider mb-3">
+                <div className="flex items-center gap-2 text-emerald-700 text-xs font-semibold mb-3">
                   <MessageSquareQuote size={17} />
                   <span>কমিউনিটির অভিজ্ঞতা</span>
                 </div>
-                <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900">কাজের গল্প, মানুষের মুখে</h2>
+                <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900">কাজের গল্প, মানুষের মুখে</h2>
                 <p className="text-slate-600 mt-3 max-w-xl">শ্রমিক ও নিয়োগকর্তারা তাদের বাস্তব অভিজ্ঞতা ভাগ করেন। প্রকাশিত গল্পগুলো যাচাই করে দেখুন।</p>
 
                 <div className="mt-8 grid sm:grid-cols-2 gap-4">
@@ -437,10 +503,10 @@ const HomePage = () => {
                     <article key={experience.id} className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <h3 className="font-bold text-slate-900">{experience.headline}</h3>
+                          <h3 className="font-semibold text-slate-900">{experience.headline}</h3>
                           <p className="text-xs text-slate-500 mt-1">{experience.user?.name} · {experience.occupation}</p>
                         </div>
-                        <span className="shrink-0 inline-flex items-center gap-1 text-amber-600 text-sm font-bold" aria-label={`${experience.rating} out of 5 stars`}>
+                        <span className="shrink-0 inline-flex items-center gap-1 text-amber-600 text-sm font-semibold" aria-label={`${experience.rating} out of 5 stars`}>
                           <Star size={15} fill="currentColor" /> {experience.rating}
                         </span>
                       </div>
@@ -458,7 +524,7 @@ const HomePage = () => {
               </div>
 
               <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm lg:sticky lg:top-6">
-                <h3 className="text-xl font-bold text-slate-900">আপনার অভিজ্ঞতা শেয়ার করুন</h3>
+                <h3 className="text-xl font-semibold text-slate-900">আপনার অভিজ্ঞতা শেয়ার করুন</h3>
                 <p className="text-sm text-slate-500 mt-1">প্রতিটি গল্প প্রকাশের আগে মডারেটর যাচাই করবেন।</p>
                 {isLoggedIn ? (
                   <form className="mt-5 space-y-4" onSubmit={handleExperienceSubmit}>
@@ -491,14 +557,14 @@ const HomePage = () => {
                       </select>
                     </label>
                     {experienceMessage && <p role="status" className="text-sm text-emerald-700">{experienceMessage}</p>}
-                    <button type="submit" disabled={experienceLoading} className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60">
+                    <button type="submit" disabled={experienceLoading} className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">
                       <Send size={16} /> {experienceLoading ? 'জমা হচ্ছে...' : 'পর্যালোচনার জন্য জমা দিন'}
                     </button>
                   </form>
                 ) : (
                   <div className="mt-5 rounded-lg bg-emerald-50 p-4 text-sm text-slate-700">
                     গল্প জমা দিতে আপনার অ্যাকাউন্টে লগইন করুন।
-                    <Link to="/login" className="ml-1 font-bold text-emerald-800 underline">লগইন করুন</Link>
+                    <Link to="/login" className="ml-1 font-semibold text-emerald-800 underline">লগইন করুন</Link>
                   </div>
                 )}
               </div>
@@ -506,69 +572,65 @@ const HomePage = () => {
           </div>
         </section>
 
-        {/* ======================================================== */}
-        {/* 4. PLATFORM STATISTICS                                   */}
-        {/* ======================================================== */}
+        {/* 4. PLATFORM STATISTICS */}
         <section className="bg-slate-900 text-white py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
               <div className="space-y-2">
-                <p className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-emerald-400">১২,৮০০+</p>
+                <p className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-emerald-400">১২,৮০০+</p>
                 <p className="text-xs sm:text-sm text-slate-400 font-medium">নিবন্ধিত ও ভেরিফাইড শ্রমিক</p>
               </div>
               <div className="space-y-2">
-                <p className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-teal-400">১,২৫০+</p>
+                <p className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-teal-400">১,২৫০+</p>
                 <p className="text-xs sm:text-sm text-slate-400 font-medium">অনুমোদিত কোম্পানি ও নিয়োগকর্তা</p>
               </div>
               <div className="space-y-2">
-                <p className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-amber-400">৫,৪০০+</p>
+                <p className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-amber-400">৫,৪০০+</p>
                 <p className="text-xs sm:text-sm text-slate-400 font-medium">সরাসরি কাজ সম্পন্ন</p>
               </div>
               <div className="space-y-2">
-                <p className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-blue-400">৯৮%</p>
+                <p className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-blue-400">৯৮%</p>
                 <p className="text-xs sm:text-sm text-slate-400 font-medium">শ্রমিক সন্তুষ্টি রেটিং</p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ======================================================== */}
-        {/* 5. HOW IT WORKS (3 Simple Steps)                         */}
-        {/* ======================================================== */}
+        {/* 5. HOW IT WORKS (3 Simple Steps) */}
         <section className="py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-emerald-600 mb-2">সহজ পদ্ধতি</h2>
-            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900">
+            <h2 className="text-xs font-semibold text-emerald-600 mb-2">সহজ পদ্ধতি</h2>
+            <h3 className="text-3xl sm:text-4xl font-semibold text-slate-900">
               কীভাবে ৩ ধাপে শুরু করবেন?
             </h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-            <div className="bg-white rounded-3xl p-8 border border-slate-200 text-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-emerald-600 text-white font-extrabold text-lg flex items-center justify-center mx-auto">
+            <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center space-y-4">
+              <div className="w-12 h-12 rounded-full bg-emerald-600 text-white font-semibold text-lg flex items-center justify-center mx-auto">
                 ১
               </div>
-              <h4 className="text-lg font-bold text-slate-900">আইডি তৈরি করুন</h4>
+              <h4 className="text-lg font-semibold text-slate-900">আইডি তৈরি করুন</h4>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 আপনার নাম, ফোন নম্বর, পেশা এবং দক্ষতা দিয়ে বিনামূল্যে মাত্র ২ মিনিটে রেজিস্ট্রেশন করুন।
               </p>
             </div>
 
-            <div className="bg-white rounded-3xl p-8 border border-slate-200 text-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-emerald-600 text-white font-extrabold text-lg flex items-center justify-center mx-auto">
+            <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center space-y-4">
+              <div className="w-12 h-12 rounded-full bg-emerald-600 text-white font-semibold text-lg flex items-center justify-center mx-auto">
                 ২
               </div>
-              <h4 className="text-lg font-bold text-slate-900">ভেরিফিকেশন সম্পন্ন করুন</h4>
+              <h4 className="text-lg font-semibold text-slate-900">ভেরিফিকেশন সম্পন্ন করুন</h4>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 জাতীয় পরিচয়পত্র ও অভিজ্ঞতার তথ্যের ভিত্তিতে আপনার প্রোফাইল ভেরিফাইড সিল পাবে।
               </p>
             </div>
 
-            <div className="bg-white rounded-3xl p-8 border border-slate-200 text-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-emerald-600 text-white font-extrabold text-lg flex items-center justify-center mx-auto">
+            <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center space-y-4">
+              <div className="w-12 h-12 rounded-full bg-emerald-600 text-white font-semibold text-lg flex items-center justify-center mx-auto">
                 ৩
               </div>
-              <h4 className="text-lg font-bold text-slate-900">কাজের সুযোগ নিন</h4>
+              <h4 className="text-lg font-semibold text-slate-900">কাজের সুযোগ নিন</h4>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 সরাসরি বিভিন্ন কোম্পানি ও ঠিকাদারদের চাকরির সার্কুলারে ১-ক্লিকে আবেদন করুন।
               </p>
@@ -576,23 +638,18 @@ const HomePage = () => {
           </div>
         </section>
 
-        {/* ======================================================== */}
-        {/* 6. CALL TO ACTION (Worker & Employer Split)              */}
-        {/* ======================================================== */}
+        {/* 6. CALL TO ACTION (Worker & Employer Split) */}
         <section className="pb-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Worker CTA */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-700 to-slate-900 text-white rounded-[32px] p-8 sm:p-12 flex flex-col justify-between shadow-2xl border border-emerald-400/30 group">
-              {/* Glow decorative effect */}
-              <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-emerald-400/25 rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-48 h-48 bg-teal-300/20 rounded-full blur-2xl pointer-events-none" />
+            <div className="relative overflow-hidden bg-emerald-950 text-white rounded-2xl p-8 sm:p-12 flex flex-col justify-between border border-emerald-400/30 group">
 
               <div className="relative z-10 space-y-4 mb-8">
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white/20 backdrop-blur-md rounded-full text-xs font-extrabold uppercase tracking-wider text-emerald-100 border border-white/25 shadow-sm">
-                  <Sparkles size={14} className="text-amber-300" />
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white/20 rounded-full text-xs font-semibold text-emerald-100 border border-white/25 shadow-sm">
+
                   <span>শ্রমিকদের জন্য</span>
                 </span>
-                <h3 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white leading-tight tracking-tight">
+                <h3 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-white leading-tight tracking-tight">
                   আজই আপনার ডিজিটাল <span className="text-amber-300 drop-shadow-sm">স্কিল পাসপোর্ট</span> তৈরি করুন
                 </h3>
                 <p className="text-emerald-50 text-sm sm:text-base leading-relaxed font-normal">
@@ -602,7 +659,7 @@ const HomePage = () => {
 
               <div className="relative z-10 pt-2">
                 <Link to="/register/worker" className="inline-block w-full sm:w-auto">
-                  <button className="w-full sm:w-auto px-8 py-4 bg-white hover:bg-emerald-50 text-emerald-950 font-black rounded-2xl text-base shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center gap-2 group-hover:ring-4 group-hover:ring-white/20">
+                  <button className="w-full sm:w-auto px-8 py-4 bg-white hover:bg-emerald-50 text-emerald-950 font-semibold rounded-2xl text-base transition-colors duration-150 flex items-center justify-center gap-2 group-hover:ring-4 group-hover:ring-white/20">
                     <span>শ্রমিক হিসেবে যুক্ত হোন</span>
                     <ArrowRight size={18} className="text-emerald-700" />
                   </button>
@@ -611,18 +668,15 @@ const HomePage = () => {
             </div>
 
             {/* Employer CTA */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 text-white rounded-[32px] p-8 sm:p-12 flex flex-col justify-between shadow-2xl border border-slate-700/80 group">
-              {/* Glow decorative effect */}
-              <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-48 h-48 bg-teal-500/15 rounded-full blur-2xl pointer-events-none" />
+            <div className="relative overflow-hidden bg-slate-900 text-white rounded-2xl p-8 sm:p-12 flex flex-col justify-between border border-slate-700/80 group">
 
               <div className="relative z-10 space-y-4 mb-8">
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-500/20 backdrop-blur-md rounded-full text-xs font-extrabold uppercase tracking-wider text-emerald-300 border border-emerald-500/40 shadow-sm">
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-500/20 rounded-full text-xs font-semibold text-emerald-300 border border-emerald-500/40 shadow-sm">
                   <Building2 size={14} className="text-emerald-400" />
                   <span>নিয়োগকর্তাদের জন্য</span>
                 </span>
-                <h3 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white leading-tight tracking-tight">
-                  আপনার প্রজেক্টের জন্য <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-300 bg-clip-text text-transparent drop-shadow-sm">যাচাইকৃত কর্মী</span> নিয়োগ দিন
+                <h3 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-white leading-tight tracking-tight">
+                  আপনার প্রজেক্টের জন্য <span className="text-emerald-200">যাচাইকৃত কর্মী</span> নিয়োগ দিন
                 </h3>
                 <p className="text-slate-300 text-sm sm:text-base leading-relaxed font-normal">
                   নির্ভরযোগ্য, পুলিশ ভেরিফাইড ও দক্ষ কারিগরি পেশাদার খুঁজে নিন খুব সহজে। সরাসরি সার্কুলার পোস্ট করুন সম্পূর্ণ বিনামূল্যে।
@@ -631,7 +685,7 @@ const HomePage = () => {
 
               <div className="relative z-10 pt-2">
                 <Link to="/register/employer" className="inline-block w-full sm:w-auto">
-                  <button className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-400 hover:to-teal-400 text-white font-black rounded-2xl text-base shadow-xl shadow-emerald-500/30 hover:shadow-emerald-500/50 hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center gap-2 group-hover:ring-4 group-hover:ring-emerald-500/30">
+                  <button className="w-full sm:w-auto px-8 py-4 bg-white text-emerald-950 font-semibold rounded-2xl text-base transition-colors duration-150 flex items-center justify-center gap-2 group-hover:ring-4 group-hover:ring-emerald-500/30">
                     <span>নিয়োগকর্তা অ্যাকাউন্ট খুলুন</span>
                     <ArrowRight size={18} className="text-white" />
                   </button>

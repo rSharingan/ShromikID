@@ -10,7 +10,7 @@ const JobsListPage = () => {
   const [searchParams] = useSearchParams();
   const voiceLocation = searchParams.get('location') || '';
   const voiceSkill = searchParams.get('skill') || '';
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
   const [filters, setFilters] = useState({
     location: '',
     category: '',
@@ -53,16 +53,11 @@ const JobsListPage = () => {
   };
 
   const filteredJobs = allJobs.filter((job) => {
-      const company = job.company || job.employer?.employerProfile?.companyName || job.employer?.name || '';
       const location = job.location || job.district || '';
       const category = job.category || '';
       const jobType = job.jobType || job.employmentType || '';
       const searchableJob = [job.title, job.description, ...(job.skills || [])].join(' ').toLocaleLowerCase('bn-BD');
 
-      const matchesSearch =
-        !searchTerm ||
-        job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        company.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesLocation = !filters.location || location === filters.location;
       const matchesCategory = !filters.category || category === filters.category;
       const matchesJobType = !filters.jobType || jobType === filters.jobType;
@@ -71,7 +66,7 @@ const JobsListPage = () => {
       const matchesVoiceSkill = !voiceSkill || getSkillSearchTerms(voiceSkill)
         .some((term) => searchableJob.includes(term.toLocaleLowerCase('bn-BD')));
 
-      return matchesSearch && matchesLocation && matchesCategory && matchesJobType && matchesVoiceLocation && matchesVoiceSkill;
+      return matchesLocation && matchesCategory && matchesJobType && matchesVoiceLocation && matchesVoiceSkill;
   });
 
   const categories = [

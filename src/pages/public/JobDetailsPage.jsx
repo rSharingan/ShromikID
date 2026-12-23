@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../components/layouts/PublicLayout';
-import { Button, Card, Badge, EmptyState, LoadingState } from '../../components/common';
-import { MapPin, DollarSign, Briefcase, Clock, Share2, Save, ArrowLeft, CheckCircle2, Building2, ShieldCheck, Trash2, RefreshCw } from 'lucide-react';
+import JobMap from '../../components/common/JobMap';
+import CompanyLogo from '../../components/common/CompanyLogo';
+import { Button, Card, EmptyState, LoadingState } from '../../components/common';
+import { MapPin, DollarSign, Clock, Save, ArrowLeft, CheckCircle2, Building2, ShieldCheck, Trash2, RefreshCw } from 'lucide-react';
 import { jobsService, applicationsService } from '../../services/api';
 import { getJobById as getFallbackJobById } from '../../data/jobs';
 import { useAuth } from '../../contexts/AuthContext';
@@ -28,7 +30,7 @@ const JobDetailsPage = () => {
     try {
       await jobsService.deleteJob(id);
       navigate('/admin/jobs');
-    } catch (err) {
+    } catch {
       navigate('/admin/jobs');
     } finally {
       setDeleting(false);
@@ -50,7 +52,7 @@ const JobDetailsPage = () => {
           const fallback = getFallbackJobById(id);
           setJob(fallback);
         }
-      } catch (err) {
+      } catch {
         const fallback = getFallbackJobById(id);
         setJob(fallback);
       } finally {
@@ -153,7 +155,9 @@ const JobDetailsPage = () => {
                         </h1>
                       </div>
                       <p className="text-base font-semibold text-slate-600 flex items-center gap-2">
-                        <Building2 size={18} className="text-emerald-600" />
+                        <CompanyLogo src={job.employer?.avatar} className="h-9 w-9">
+                          <Building2 size={18} className="text-emerald-600" />
+                        </CompanyLogo>
                         {companyName}
                         {(job.verified || job.employer?.verificationStatus === 'verified') && (
                           <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
@@ -250,6 +254,7 @@ const JobDetailsPage = () => {
                     </div>
                   )}
 
+                  <JobMap key={job.id} job={job} />
                   {isLoggedIn && user?.role === 'worker' ? (
                     <div className="space-y-3 pt-2">
                       <div>

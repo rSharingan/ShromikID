@@ -21,6 +21,7 @@ model User {
   updatedAt          DateTime          @updatedAt
 
   workerProfile      WorkerProfile?
+  registrationLocation RegistrationLocation?
   employerProfile    EmployerProfile?
   applications       Application[]
   postedJobs         Job[]             @relation("EmployerJobs")
@@ -34,6 +35,13 @@ model User {
   @@index([verificationStatus])
 }
 
+model RegistrationLocation {
+  userId    String @id
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  latitude  Float
+  longitude Float
+}
+
 model WorkerProfile {
   id                 String            @id @default(cuid())
   userId             String            @unique
@@ -44,6 +52,7 @@ model WorkerProfile {
   division           String?
   district           String?
   upazila            String?
+  village            String?
   address            String?
   occupation         String?
   experienceYears    Int               @default(0)
@@ -122,6 +131,28 @@ model EmployerProfile {
 
   @@index([district])
   @@index([industry])
+}
+
+model TemporaryJob {
+  id           String   @id @default(cuid())
+  trade        String
+  description  String
+  urgent       Boolean
+  startDate    String?
+  duration     Int
+  durationUnit String
+  pay          Int
+  payUnit      String
+  district     String
+  address      String
+  latitude     Float
+  longitude    Float
+  phone        String
+  closeHash    String
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+
+  @@index([expiresAt])
 }
 
 model Job {

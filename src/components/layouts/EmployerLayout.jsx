@@ -45,7 +45,7 @@ const EmployerLayout = ({ children, sidebarItems }) => {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="md:hidden fixed bottom-6 right-6 z-30 p-3 bg-primary-600 text-white rounded-full shadow-lg"
+            className="md:hidden fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 sm:right-6 z-30 p-3 bg-primary-600 text-white rounded-full shadow-lg"
             aria-label="Toggle menu"
           >
             {sidebarOpen ? <X size={24} /> : <Menu size={24} />}

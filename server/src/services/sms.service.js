@@ -62,6 +62,8 @@ export const generateOtpCode = () => {
 export const createSmsMessage = (otpCode, purpose = 'REGISTRATION') => {
   const bnOtp = toBanglaNumeral(otpCode);
   switch (purpose) {
+    case 'TEMPORARY_JOB':
+      return `[শ্রমিক আইডি] অস্থায়ী কাজের বিজ্ঞপ্তি প্রকাশের কোড: ${bnOtp} (${otpCode})। ৫ মিনিটের মধ্যে ব্যবহার করুন।`;
     case 'LOGIN':
       return `[শ্রমিক আইডি] আপনার লগইন ওটিপি (OTP) কোড: ${bnOtp} (${otpCode})। এই কোডটি ৫ মিনিটের জন্য কার্যকর। কাউকে বলবেন না।`;
     case 'PHONE_VERIFICATION':

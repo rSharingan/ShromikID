@@ -3,7 +3,7 @@
  * Manages HTTP communication between React Frontend and Express Backend
  */
 
-const API_BASE_URL = '/api';
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 
 /**
  * Core Request Helper
@@ -237,7 +237,20 @@ export const experiencesService = {
 };
 
 // ----------------------------------------------------
-// 7. Admin Services
+// 7. Recommendations Services
+// ----------------------------------------------------
+export const recommendationsService = {
+  getJobs: async ({ includeOther = false, limit = 10 } = {}) => {
+    const queryString = new URLSearchParams({
+      includeOther: String(Boolean(includeOther)),
+      limit: String(limit),
+    }).toString();
+    return apiRequest(`/recommendations/jobs?${queryString}`);
+  },
+};
+
+// ----------------------------------------------------
+// 8. Admin Services
 // ----------------------------------------------------
 export const adminService = {
   getStats: async () => {

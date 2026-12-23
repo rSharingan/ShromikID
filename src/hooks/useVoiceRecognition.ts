@@ -34,6 +34,7 @@ export function useVoiceRecognition() {
       setStatus('listening')
 
       recognition.onresult = (event) => {
+        if (recognitionRef.current !== recognition || cancelledRef.current) return
         const recognized = event.results[0]?.[0]?.transcript?.trim() ?? ''
         if (!recognized) return
         hasResultRef.current = true
@@ -42,15 +43,17 @@ export function useVoiceRecognition() {
       }
 
       recognition.onerror = (event) => {
+        if (recognitionRef.current !== recognition || cancelledRef.current) return
+        recognitionRef.current = null
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
           setStatus('permission-denied')
           return
         }
-        if (event.error === 'aborted' && cancelledRef.current) return
         setStatus('error')
       }
 
       recognition.onend = () => {
+        if (recognitionRef.current !== recognition) return
         recognitionRef.current = null
         if (cancelledRef.current) return
         setStatus(hasResultRef.current ? 'success' : 'error')

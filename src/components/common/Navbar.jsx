@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Menu, X, User, LogOut, LayoutDashboard, ShieldCheck, Briefcase, Search } from 'lucide-react';
+import { Menu, X, LogOut, LayoutDashboard, } from 'lucide-react';
 import Button from './Button';
 import Logo from './Logo';
 import { useAuth } from '../../contexts/AuthContext';
@@ -19,6 +19,7 @@ const Navbar = () => {
   const navLinks = [
     { label: 'হোম', href: '/' },
     { label: 'চাকরি খুঁজুন', href: '/jobs' },
+    { label: 'অস্থায়ী কাজ', href: '/temporary-work' },
     { label: 'কীভাবে কাজ করে', href: '/how-it-works' },
     { label: 'আমাদের সম্পর্কে', href: '/about' },
   ];
@@ -40,19 +41,19 @@ const Navbar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-slate-200/80 transition-all duration-300">
+    <header className="sticky top-0 z-50 bg-white border-b border-slate-200/80 transition-colors duration-150">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Brand Logo */}
           <Logo />
 
           {/* Center Navigation Links */}
-          <nav className="hidden md:flex items-center gap-1 bg-slate-100/70 p-1.5 rounded-full border border-slate-200/60 shadow-inner">
+          <nav className="hidden lg:flex items-center gap-1">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 to={link.href}
-                className="px-5 py-2 text-sm font-semibold text-slate-700 hover:text-emerald-700 hover:bg-white rounded-full transition-all duration-200"
+                className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-emerald-700 hover:bg-white rounded-lg transition-colors duration-200"
               >
                 {link.label}
               </Link>
@@ -60,23 +61,23 @@ const Navbar = () => {
           </nav>
 
           {/* Right Action Buttons */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-3">
             {isLoggedIn ? (
               <div className="flex items-center gap-3">
                 <Link
                   to={getDashboardPath()}
-                  className="flex items-center gap-2 px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-full border border-emerald-200 text-sm font-semibold transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg border border-emerald-200 text-sm font-semibold transition-colors"
                 >
                   <LayoutDashboard size={16} className="text-emerald-600" />
                   <span>ড্যাশবোর্ড</span>
-                  <span className="text-xs bg-emerald-600 text-white px-2 py-0.5 rounded-full font-medium">
+                  <span className="text-xs bg-emerald-600 text-white px-2 py-0.5 rounded-lg font-medium">
                     {getRoleBadgeBangla()}
                   </span>
                 </Link>
 
                 <button
                   onClick={handleLogout}
-                  className="p-2.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                  className="p-2.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                   title="লগআউট"
                 >
                   <LogOut size={18} />
@@ -92,7 +93,7 @@ const Navbar = () => {
                 <Link to="/register">
                   <Button
                     size="md"
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-full shadow-lg shadow-emerald-600/25 hover:shadow-emerald-600/40 transition-all"
+                    className="bg-emerald-800 bg-none hover:bg-emerald-900 text-white font-semibold rounded-lg transition-colors"
                   >
                     নিবন্ধন করুন
                   </Button>
@@ -104,7 +105,7 @@ const Navbar = () => {
           {/* Mobile Menu Trigger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2.5 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
+            className="lg:hidden p-2.5 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
             aria-label="মেনু খুলুন"
           >
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -113,7 +114,7 @@ const Navbar = () => {
 
         {/* Mobile Dropdown */}
         {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-slate-200 space-y-3 animate-fadeIn">
+          <div className="lg:hidden py-4 border-t border-slate-200 space-y-3 animate-fadeIn">
             <div className="flex flex-col space-y-1">
               {navLinks.map((link) => (
                 <Link
@@ -154,7 +155,7 @@ const Navbar = () => {
                     </Button>
                   </Link>
                   <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
-                    <Button fullWidth className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">
+                    <Button fullWidth className="bg-emerald-800 bg-none hover:bg-emerald-900 text-white rounded-xl">
                       নিবন্ধন
                     </Button>
                   </Link>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { parseVoiceCommand, getLocationLabel, getSkillLabel } from '../lib/voiceIntent'
 import { speakBangla } from '../lib/speakBangla'
@@ -35,6 +35,7 @@ const QUICK_ACTIONS: { intent: VoiceIntent; label: string }[] = [
 
 export default function VoiceControl({ onCommand, className = '' }: VoiceControlProps) {
   const navigate = useNavigate()
+  const id = useId()
   const { isSupported, status, transcript, startListening, stopListening } = useVoiceRecognition()
   const [typedCommand, setTypedCommand] = useState('')
   const [command, setCommand] = useState<ParsedVoiceCommand | null>(null)
@@ -142,9 +143,9 @@ export default function VoiceControl({ onCommand, className = '' }: VoiceControl
     : 'আপনি কি কাজ খুঁজতে চান?'
 
   return (
-    <section className={`w-full max-w-2xl rounded-xl border border-emerald-200 bg-white p-5 shadow-sm sm:p-7 ${className}`} aria-labelledby="voice-control-title">
+    <section className={`w-full max-w-2xl rounded-xl border border-emerald-200 bg-white p-5 shadow-sm ${className}`} aria-labelledby={id}>
       <div className="space-y-2">
-        <h2 id="voice-control-title" className="text-xl font-bold text-slate-900">কথা বলে ব্যবহার করুন</h2>
+        <h2 id={id} className="pr-8 text-xl font-bold text-slate-900">কথা বলে ব্যবহার করুন</h2>
         <p className="text-sm text-slate-700">মাইক্রোফোন চালু করতে নিচের বোতাম চাপুন। অডিও এই সাইটে সংরক্ষণ করা হয় না; স্বীকৃতি ব্রাউজারের voice service দিয়ে হতে পারে।</p>
       </div>
 
@@ -185,9 +186,9 @@ export default function VoiceControl({ onCommand, className = '' }: VoiceControl
       )}
 
       <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-3 sm:flex-row">
-        <label className="sr-only" htmlFor="voice-command-text">কথা লিখে কমান্ড দিন</label>
+        <label className="sr-only" htmlFor={id + '-text'}>কথা লিখে কমান্ড দিন</label>
         <input
-          id="voice-command-text"
+          id={id + '-text'}
           type="text"
           value={typedCommand}
           onChange={(event) => setTypedCommand(event.target.value)}
@@ -199,7 +200,7 @@ export default function VoiceControl({ onCommand, className = '' }: VoiceControl
 
       <div className="mt-6 border-t border-slate-200 pt-5">
         <h3 className="text-base font-bold text-slate-900">বোতাম দিয়ে ব্যবহার করুন</h3>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-3">
           {QUICK_ACTIONS.map(({ intent, label }) => (
             <button key={intent} type="button" onClick={() => handleActionButton(intent)} className="min-h-12 rounded-lg border border-slate-300 px-3 py-3 text-sm font-semibold text-slate-800 hover:border-emerald-700 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
               {label}

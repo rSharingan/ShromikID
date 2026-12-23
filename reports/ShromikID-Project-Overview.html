@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ShromikID | Project overview</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{background:#e6ece9;margin:0;color:#223b37;font:11pt/1.45 "Segoe UI",Arial,sans-serif}main{width:210mm;margin:auto}section{background:white;position:relative;min-height:296mm;padding:14mm 17mm 20mm;margin:12px 0;break-after:page}section:last-child{break-after:auto}
+header,footer{display:flex;justify-content:space-between;align-items:center;font-size:9pt;color:#476961}header{border-bottom:1px solid #acc8bc;padding-bottom:10px}header b{font-size:14pt;color:#075840}header b:before{content:"";display:inline-block;width:10px;height:10px;background:#d64d45;border-radius:50%;margin-right:7px}footer{position:absolute;bottom:10mm;left:17mm;right:17mm;padding-top:7px;border-top:1px solid #d6e4de}
+h1{font-size:24pt;letter-spacing:-.6pt;line-height:1.13;margin:20px 0 13px;color:#073f33}h2{font-size:13pt;color:#00634c;margin:17px 0 5px}p{margin:5px 0 10px}.lead{font-size:13pt;color:#405e57;line-height:1.4;margin-bottom:16px}.small{font-size:9.4pt;color:#50655e}.band,.flow{background:#094637;color:white;padding:14px 20px;border-radius:10px;margin:16px 0}.band b{font:22pt 'Nirmala UI',sans-serif}.flow{font-weight:600;text-align:center}.note,.warn{background:#e9f5ee;border-left:3px solid #06825c;padding:11px 14px;margin:14px 0;font-size:10.4pt}.warn{background:#fff3e7;border-color:#bc6b26}
+table{width:100%;border-collapse:collapse;font-size:10.3pt;line-height:1.36;margin:12px 0}th,td{padding:9px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #dce7e1}td:first-child{font-weight:600;width:25%}th{background:#e6f0eb;color:#144439}.dense td,.dense th{padding:7px 8px}.dense td:first-child{width:30%}code{font:9pt Consolas,monospace;overflow-wrap:anywhere;color:#055b49}ol{padding-left:20px}li{margin-bottom:8px}li::marker{color:#00634c;font-weight:bold}
+section:nth-child(n+6){font-size:10.4pt;line-height:1.34}section:nth-child(n+6) table{font-size:9.9pt;line-height:1.28}section:nth-child(n+6) h2{margin-top:13px}.dense td,.dense th{padding:6px 8px}
+@media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}section{margin:0}}
+@media screen and (max-width:800px){main{width:100%}section{min-height:0;padding:20px 14px}footer{position:static;margin-top:18px}table{font-size:9pt;overflow-wrap:anywhere}td,th{padding:5px}code{font-size:8pt}}
+</style></head><body><main>
+<section><header><b>ShromikID</b><span>01 &nbsp; / &nbsp; Project overview</span></header>
+<h1>Work, skills and hiring in Bangladesh</h1>
+<p class="lead">ShromikID gives workers a digital profile, helps employers recruit, and lets a household find a tradesperson for a specific job. Bangla is the main interface language.</p>
+<div class="band"><b>শ্রমিক আইডি</b><br>Digital skill passport &nbsp; / &nbsp; Regular jobs &nbsp; / &nbsp; Household work</div>
+<h2>Two kinds of hiring</h2>
+<p>A contractor recruiting an electrician needs a vacancy, a shortlist and a record of applications. A homeowner with broken wiring needs an available electrician who can see the wage, call and find the address. ShromikID handles these through separate workflows.</p>
+<table><tr><th>Question</th><th>Regular employment</th><th>Temporary work</th></tr>
+<tr><td>Who posts?</td><td>Approved employer</td><td>Phone-code holder, no company account required</td></tr>
+<tr><td>How does a worker respond?</td><td>Submit an expected wage and a cover note</td><td>Open matching details, call and get directions</td></tr>
+<tr><td>What is recorded?</td><td>Job and application records with a status</td><td>Time-limited listing with a separate closing key</td></tr></table>
+<h2>Current assessment</h2>
+<p>The strongest end-to-end flow in this review is temporary work. Registration, account approval, public job search and profile updates also have server implementations. The regular hiring dashboards still mix saved data with examples. A successful-looking screen can therefore misrepresent what the database contains.</p>
+<div class="note"><b>Recommended release decision</b> Use a controlled pilot with test data. Before handling real household addresses or hiring decisions, resolve the access, persistence and deployment issues on page 7.</div>
+<p class="small">Scope · Local source and checks on 18 December 2026. This is a technical and product review. It does not establish government endorsement, nationwide coverage or production usage.</p>
+<footer><span>Project overview &nbsp; · &nbsp; 18 December 2026</span><span>1 / 7</span></footer></section>
+<section><header><b>ShromikID</b><span>02 &nbsp; / &nbsp; People & places</span></header>
+<h1>Who uses ShromikID?</h1>
+<p class="lead">Three authenticated account roles share the site with public visitors. Homeowners can publish short-term requests without registering a business.</p>
+<table><tr><th>Audience</th><th>Entry point</th><th>What they do</th></tr>
+<tr><td>Visitor</td><td><code>/</code> · <code>/jobs</code><br><code>/workers</code></td><td>Search vacancies, browse profiles, explore the passport and read approved work stories.</td></tr>
+<tr><td>Worker</td><td><code>/worker/dashboard</code></td><td>Maintain a profile, print an ID, view skills, apply for jobs and find urgent work.</td></tr>
+<tr><td>Employer</td><td><code>/employer/dashboard</code></td><td>Show a company identity, browse workers and manage hiring through the dashboard.</td></tr>
+<tr><td>Homeowner</td><td><code>/temporary-work</code></td><td>Describe a repair, specify time and pay, verify a phone and close a listing.</td></tr>
+<tr><td>Administrator</td><td><code>/admin/dashboard</code></td><td>Review registrations, moderate stories, inspect statistics and manage job listings.</td></tr></table>
+<h2>First visit</h2>
+<p>The homepage pairs a waving Bangladesh flag with a search form and sample skill passport. Selecting a trade changes the sample. The company strip uses active listings with a labeled sample fallback. The post-a-job panel leads households to the temporary-work form.</p>
+<h2>Identity and approval</h2>
+<p>Worker registration has six steps covering personal details, location, occupation, skills, experience and training, and credentials. Employer registration has five steps covering the business, representative, location, business details and credentials. Both registration endpoints validate coordinates and save them alongside the account.</p>
+<p>New accounts start pending. The server checks approval for non-admin access. An administrator can verify, reject or return an account to pending. A verified account indicates a platform decision. The code reviewed does not establish external validation of an NID, trade license or certificate.</p>
+<div class="note"><b>Location distinction</b> Registration coordinates are separate from a job site. Browser geolocation and manual coordinates are supported. A contractor’s office, a worker’s home and the actual worksite may be three different places.</div>
+<footer><span>Project overview &nbsp; · &nbsp; 18 December 2026</span><span>2 / 7</span></footer></section>
+<section><header><b>ShromikID</b><span>03 &nbsp; / &nbsp; Regular employment</span></header>
+<h1>From a vacancy to a hiring decision</h1>
+<p class="lead">The database and API support the recruitment lifecycle. The main remaining work is connecting the employer and worker screens to the same records.</p>
+<h2>01 &nbsp; Employer publishes a vacancy</h2>
+<p>The Job model supports title, category, description, requirements, vacancies, location, salary range, wage basis, employment type, deadline and status. The server exposes employer creation and authorized updates and deletion. The employer dashboard currently creates and changes its own local list, so a new dashboard vacancy may disappear on reload and never reach public search.</p>
+<h2>02 &nbsp; Worker discovers and applies</h2>
+<p>The jobs page queries the API using search text, category, district and employment type. Voice filters can narrow the returned records. A details page shows company identity, location and pay. Its directions link opens Google Maps using the supplied address, which can be approximate when only a district is listed. Route distance is calculated there.</p>
+<p>A signed-in worker can submit an expected wage and a note. The application controller checks for a duplicate and creates a pending application and employer notification. Job details can fall back to sample data on fetch failure.</p>
+<div class="warn"><b>High-priority defect</b> The error handler in <code>JobDetailsPage.jsx</code> also sets the application success state. A worker could believe an application arrived when the server rejected it. Show the actual error and preserve the form for retry.</div>
+<h2>03 &nbsp; Employer reviews candidates</h2>
+<p>The API allows the employer responsible for the job or an administrator to review applications and change their status. The allowed values are pending, shortlisted, accepted and rejected. Status changes create notification records. Dashboard candidate lists, statistics and notifications still include local examples.</p>
+<h2>Direct sourcing</h2>
+<p>The worker directory supports search and occupation, district and verification filters. Phone and WhatsApp links open external tools. The offer interface shows local feedback. A durable offer inbox, contract acceptance and payroll are outside the implemented flow.</p>
+<p class="small">Source guide · src/pages/employer/EmployerDashboard.jsx · src/pages/public/JobDetailsPage.jsx · server/src/controllers/application.controller.js</p>
+<footer><span>Project overview &nbsp; · &nbsp; 18 December 2026</span><span>3 / 7</span></footer></section>
+<section><header><b>ShromikID</b><span>04 &nbsp; / &nbsp; Household services</span></header>
+<h1>Urgency and work duration are separate</h1>
+<p class="lead">A homeowner can request help immediately or specify a start date. The same form can describe a one-hour repair or a month of work.</p>
+<table><tr><th>Illustrative request</th><th>Start</th><th>Duration</th><th>Offered pay</th></tr>
+<tr><td>Repair faulty wiring</td><td>Now</td><td>2 hours</td><td>BDT 1,500 total</td></tr>
+<tr><td>Repair and plaster walls</td><td>Scheduled</td><td>1 month</td><td>BDT 1,200 per day</td></tr>
+<tr><td>Repair a refrigerator</td><td>Now</td><td>1 hour</td><td>BDT 900 total</td></tr></table>
+<p class="small">Examples only. These are neither live listings nor recommended market prices.</p>
+<h2>Posting and finding work</h2>
+<p>The homeowner chooses electrical work, masonry, cooling appliances, plumbing, painting, carpentry, tiling or welding. They enter the problem, start, duration, pay, district, address, coordinates and phone. The server validates the request and consumes a purpose-specific phone code before publishing.</p>
+<p>Workers can filter by trade, urgency and profile match. The feed refreshes every 30 seconds while open. It prioritizes matching work, with urgent jobs first within each group. Matching uses Bangla and English keywords in the occupation and skill names. It does not measure travel time, current availability or professional competence.</p>
+<h2>What each person can see</h2>
+<p>Public summaries include trade, district, timing and compensation. A separate protected endpoint checks worker approval and skill match before returning the description, exact address, coordinates and telephone number. Call and map links then let the worker contact the household directly.</p>
+<div class="note"><b>Example</b> A registered electrician can see an electrical request’s phone number. A visitor or a mason with no electrical skill receives no private details from that endpoint. A profile match is still based on editable information.</div>
+<h2>Closing a request</h2>
+<p>Urgent posts expire after 24 hours. Scheduled posts expire at the end of the start day in Dhaka. The posting browser stores a closing key and the server stores its hash. Early closure deletes the record. Expiry hides it from the feed but does not automatically erase the stored address. Clearing browser storage loses the early-close option.</p>
+<footer><span>Project overview &nbsp; · &nbsp; 18 December 2026</span><span>4 / 7</span></footer></section>
+<section><header><b>ShromikID</b><span>05 &nbsp; / &nbsp; Identity & support</span></header>
+<h1>What the platform can verify</h1>
+<p class="lead">ShromikID brings work history, trade skills and contact options into one interface. The credibility of that information depends on how each field is collected and checked.</p>
+<h2>Worker ID and skill passport</h2>
+<p>Workers can update profile information and upload a photo. The dashboard and ID card use the saved avatar with an initial as a fallback. The passport combines profile identity, location, experience, skills and ratings in a printable view. Printing uses the browser’s print dialog.</p>
+<p>Some missing fields are replaced with illustrative values. For example, a zero experience or review count can display a nonzero example. The QR graphic on the passport is an icon. A scan cannot independently verify a credential. Replace examples with honest empty states before using the passport as evidence of work history.</p>
+<h2>Company identity</h2>
+<p>An employer can upload a JPEG, PNG or WebP logo in the profile panel. The browser scales the image and saves it through the profile API. The dashboard, job cards, job details and homepage can show that logo. Other editable company fields still need confirmation of server persistence.</p>
+<h2>Voice, language and assistance</h2>
+<p>Bangla labels and digit conversion support local use. The voice assistant uses browser speech recognition, predefined intent matching and speech synthesis. Workers can request a job search by trade and location, open their profile, hear a response again or use buttons when speech is unavailable. The income command goes to the dashboard. It does not calculate earnings.</p>
+<p>The emergency screen uses a two-second hold to reveal a call action. It opens the device dialer. The application does not automatically dispatch assistance or transmit the user’s location.</p>
+<h2>Moderation and administration</h2>
+<p>Workers and employers can submit experience stories. Administrators review pending stories before public display. The admin console also fetches statistics, manages verification queues and supports job deletion. Report exports and settings controls use simulated or local behavior. Training, benefits, insurance, certificates and complaints have links or reused pages rather than complete service workflows.</p>
+<div class="note"><b>Content provenance</b> Homepage statistics and recognition wording are project-supplied copy. The code contains fixed figures. Do not present them as a current count from the local database.</div>
+<footer><span>Project overview &nbsp; · &nbsp; 18 December 2026</span><span>5 / 7</span></footer></section>
+<section><header><b>ShromikID</b><span>06 &nbsp; / &nbsp; Engineering</span></header>
+<h1>How the application fits together</h1>
+<div class="flow">React browser client &nbsp; → &nbsp; /api &nbsp; → &nbsp; Express routes &nbsp; → &nbsp; Prisma &nbsp; → &nbsp; SQL</div>
+<p>The frontend uses React 19, React Router 7, Vite 8, Tailwind CSS 3 and Lucide. Most screens use JSX. Voice behavior uses TypeScript. The server runs Express 4 with Prisma 6, bcryptjs and JSON Web Tokens. The local schema targets SQLite. A separate schema supports PostgreSQL.</p>
+<h2>Eight API groups</h2>
+<table class="dense"><tr><th>Prefix under /api</th><th>Responsibilities</th></tr>
+<tr><td>/auth</td><td>Worker and employer registration, password and OTP login, phone codes, current account and profile changes.</td></tr>
+<tr><td>/workers · /employers</td><td>Directory search, profile details, role-specific statistics and worker skill updates.</td></tr>
+<tr><td>/jobs · /applications</td><td>Vacancy search and maintenance, categories, submissions, application lists and hiring decisions.</td></tr>
+<tr><td>/temporary-jobs</td><td>Public and matched feeds, private details, posting and closure.</td></tr>
+<tr><td>/experiences · /admin</td><td>Approved stories, submissions, moderation, verification and platform statistics.</td></tr></table>
+<h2>Thirteen database models</h2>
+<table class="dense"><tr><th>Area</th><th>Models and relationships</th></tr>
+<tr><td>Accounts</td><td>User links to RegistrationLocation and a WorkerProfile or EmployerProfile. The user avatar serves as a photo or logo.</td></tr>
+<tr><td>Skills and evidence</td><td>WorkerProfile has Skill, WorkExperience and Training records.</td></tr>
+<tr><td>Employment</td><td>Job belongs to an employer. Application connects a worker to a Job. Review records feedback.</td></tr>
+<tr><td>Household work</td><td>TemporaryJob stores the request independently of an employer account or regular application.</td></tr>
+<tr><td>Communication</td><td>ExperienceStory supports moderation. Notification stores account and hiring updates.</td></tr></table>
+<h2>Where to look in the repository</h2>
+<p><code>src/App.jsx</code> maps routes. <code>src/contexts/AuthContext.jsx</code> restores the session. <code>src/services/api.js</code> sends bearer tokens and handles errors. <code>src/pages</code> groups screens by role. <code>src/data</code> holds examples. The server separates routes, middleware and controllers under <code>server/src</code>. Household handlers live directly in <code>routes/temporary.routes.js</code>.</p>
+<footer><span>Project overview &nbsp; · &nbsp; 18 December 2026</span><span>6 / 7</span></footer></section>
+<section><header><b>ShromikID</b><span>07 &nbsp; / &nbsp; Operations & priorities</span></header>
+<h1>What to verify before release</h1>
+<p class="lead">The local app builds. A public deployment still needs work on data integrity, privacy and infrastructure.</p>
+<table class="dense"><tr><th>Check on 18 Dec 2026</th><th>Result and limits</th></tr>
+<tr><td>Vite production build</td><td><b>Passed.</b> Assets compiled to a temporary output directory.</td></tr>
+<tr><td>Temporary jobs test</td><td><b>Passed.</b> One integration test with isolated SQLite and simulated SMS. Covers three trades, validation, OTP reuse, restricted details, closure and expiry.</td></tr>
+<tr><td>ESLint on src</td><td><b>73 errors.</b> Includes unused imports. The full frontend lint check is not clean.</td></tr>
+<tr><td>Outside this review</td><td>Live SMS delivery, production containers, PostgreSQL deployment, device compatibility and a full authenticated hiring journey.</td></tr></table>
+<h2>Release priorities</h2>
+<ol>
+<li><b>Make hiring records reliable.</b> Fix false application success. Connect vacancy creation, candidate actions and worker history to the API. Verify the same application from two separate accounts after both reload.</li>
+<li><b>Protect personal information.</b> Public directory handlers return broad user and profile records after removing password hashes. Explicitly select safe fields. Limit household detail access, define deletion after expiry and offer verified recovery for lost closing keys.</li>
+<li><b>Separate demo and production.</b> Remove offline demo login and sample profile fallbacks from production. Replace default secrets, restrict allowed origins, configure secure SMS delivery and test rate limits. OTP state is held in process memory. Redis is listed in Compose but is not the active OTP store.</li>
+<li><b>Validate deployment.</b> Compose defines Nginx, an API, PostgreSQL, Redis and Adminer. Align the Prisma provider with PostgreSQL before generating the container client. Set up schema migrations, backups and restore tests. The supplied server image starts the API without applying migrations.</li>
+<li><b>Strengthen trust and coverage.</b> Add a real verification destination for passport QR codes, distinguish user-entered skills from checked credentials, and automate role, mobile and failed-request tests.</li>
+</ol>
+<h2>Developer quick reference</h2>
+<p>On a configured checkout, run <code>npm run server</code> and <code>npm run dev</code> in separate terminals. Vite uses port 5173 and proxies API requests to port 5000. Use <code>/api/health</code> for liveness and <code>node --test server/test/temporary-jobs.test.js</code> for the isolated test.</p>
+<div class="warn"><b>Database caution</b> The setup scripts run the seed script, which deletes existing records. Use a disposable database for demonstrations.</div>
+<footer><span>Project overview &nbsp; · &nbsp; 18 December 2026</span><span>7 / 7</span></footer></section>
+</main></body></html>

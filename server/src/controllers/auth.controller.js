@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma.js';
+import { getJwtSecret } from '../lib/jwt.js';
 import {
   issueOtp,
   verifyOtpCode,
@@ -9,7 +10,6 @@ import {
   normalizeBdPhone,
 } from '../services/sms.service.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'shramikid_super_secret_jwt_key_2026_bd_secure_token';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
 /**
@@ -26,7 +26,7 @@ const generateId = (role) => {
  * Sign JWT token with userId and role
  */
 const signToken = (userId, role) => {
-  return jwt.sign({ userId, role }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+  return jwt.sign({ userId, role }, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
 };
 
 /**
@@ -225,7 +225,15 @@ export const loginOtp = async (req, res) => {
 /**
  * Register a Worker with multi-step data
  */
+function registrationPoint({ latitude, longitude } = {}) {
+  if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+      !Number.isFinite(longitude) || Math.abs(longitude) > 180) return null;
+  return { latitude, longitude };
+}
+
 export const registerWorker = async (req, res) => {
+  const point = registrationPoint(req.body?.mapLocation ?? {});
+  if (!point) return res.status(400).json({ success: false, message: 'সঠিক ম্যাপ লোকেশন দিন।' });
   try {
     const {
       name,
@@ -324,6 +332,7 @@ export const registerWorker = async (req, res) => {
           passwordHash: hashedPassword,
           verificationStatus: 'pending',
           profileCompletion: 80,
+          registrationLocation: { create: point },
         },
       });
 
@@ -428,6 +437,8 @@ export const registerWorker = async (req, res) => {
  * Register an Employer
  */
 export const registerEmployer = async (req, res) => {
+  const point = registrationPoint(req.body?.mapLocation ?? {});
+  if (!point) return res.status(400).json({ success: false, message: 'সঠিক ম্যাপ লোকেশন দিন।' });
   try {
     const {
       companyName,
@@ -491,6 +502,7 @@ export const registerEmployer = async (req, res) => {
           passwordHash: hashedPassword,
           verificationStatus: 'pending',
           profileCompletion: 85,
+          registrationLocation: { create: point },
         },
       });
 
@@ -725,7 +737,7 @@ export const sendOtp = async (req, res) => {
       purpose,
       expiresInSeconds: otpResult.expiresInSeconds,
       // For instant local development and live testing without SMS credits:
-      demoOtp: otpResult.otpCode,
+      demoOtp: process.env.NODE_ENV !== 'production' && otpResult.gateway?.simulated ? otpResult.otpCode : undefined,
       gatewayProvider: otpResult.gateway?.provider || 'sandbox',
     });
   } catch (error) {

@@ -1,7 +1,7 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, DollarSign, Clock, BadgeCheck } from 'lucide-react';
 import Card from './Card';
+import CompanyLogo from './CompanyLogo';
 import Badge from './Badge';
 import Button from './Button';
 import {
@@ -9,7 +9,6 @@ import {
   formatBengaliDate,
   translateLocation,
   translateSalaryType,
-  toBengaliNumber,
 } from '../../utils/formatters';
 
 /**
@@ -33,6 +32,7 @@ const JobCard = ({
       <div className="space-y-4 flex-1">
         {/* Header */}
         <div className="flex items-start justify-between">
+          <CompanyLogo src={job.employer?.avatar} className="mr-3 h-12 w-12" />
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
               <h3 className="font-bold text-gray-900 text-lg group-hover/card:text-emerald-700 transition-colors duration-300">{job.title}</h3>

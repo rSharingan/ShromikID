@@ -56,12 +56,21 @@ model User {
   updatedAt          DateTime          @updatedAt
 
   workerProfile      WorkerProfile?
+  registrationLocation RegistrationLocation?
   employerProfile    EmployerProfile?
   applications       Application[]
   postedJobs         Job[]             @relation("EmployerJobs")
   notifications      Notification[]
   givenReviews       Review[]          @relation("GivenReviews")
   receivedReviews    Review[]          @relation("ReceivedReviews")
+  experienceStories  ExperienceStory[]
+}
+
+model RegistrationLocation {
+  userId    String @id
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  latitude  Float
+  longitude Float
 }
 
 model WorkerProfile {
@@ -74,6 +83,7 @@ model WorkerProfile {
   division           String?
   district           String?
   upazila            String?
+  village            String?
   address            String?
   occupation         String?
   experienceYears    Int               @default(0)
@@ -144,6 +154,28 @@ model EmployerProfile {
   operationYears     Int?              @default(1)
 }
 
+model TemporaryJob {
+  id           String   @id @default(cuid())
+  trade        String
+  description  String
+  urgent       Boolean
+  startDate    String?
+  duration     Int
+  durationUnit String
+  pay          Int
+  payUnit      String
+  district     String
+  address      String
+  latitude     Float
+  longitude    Float
+  phone        String
+  closeHash    String
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+
+  @@index([expiresAt])
+}
+
 model Job {
   id                 String            @id @default(cuid())
   employerId         String
@@ -194,6 +226,21 @@ model Review {
   rating             Int               @default(5)
   comment            String?
   createdAt          DateTime          @default(now())
+}
+
+model ExperienceStory {
+  id                 String            @id @default(cuid())
+  userId             String
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline           String
+  occupation         String
+  organization       String?
+  location           String?
+  rating             Int               @default(5)
+  story              String
+  status             String            @default("pending")
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 }
 
 model Notification {

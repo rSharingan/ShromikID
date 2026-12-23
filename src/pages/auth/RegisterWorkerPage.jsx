@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import RegistrationLocation from '../../components/common/RegistrationLocation';
+import { parseLocation } from '../../utils/location';
 import { useNavigate, Link } from 'react-router-dom';
 import PublicLayout from '../../components/layouts/PublicLayout';
 import { Button, Card, OtpVerificationModal } from '../../components/common';
@@ -30,6 +32,7 @@ const RegisterWorkerPage = () => {
     upazila: '',
     village: '',
     address: '',
+    mapLocation: '',
 
     // Step 3 - Work Info
     occupation: '',
@@ -161,6 +164,7 @@ const RegisterWorkerPage = () => {
       if (!formData.name.trim()) newErrors.name = 'আপনার পূর্ণ নাম লিখুন';
       if (!formData.phone.trim() && !formData.email.trim()) newErrors.phone = 'মোবাইল নম্বর অথবা ইমেইল আবশ্যক';
     } else if (step === 2) {
+      if (!parseLocation(formData.mapLocation)) newErrors.mapLocation = 'ম্যাপের সঠিক অক্ষাংশ ও দ্রাঘিমাংশ দিন।';
       if (!formData.division) newErrors.division = 'বিভাগ নির্বাচন করুন';
       if (!formData.district.trim()) newErrors.district = 'জেলার নাম লিখুন';
     } else if (step === 3) {
@@ -217,6 +221,7 @@ const RegisterWorkerPage = () => {
         upazila: formData.upazila,
         village: formData.village,
         address: formData.address,
+        mapLocation: parseLocation(formData.mapLocation),
         occupation: formData.occupation,
         experienceYears: formData.experienceYears ? Number(formData.experienceYears) : 0,
         salaryExpected: formData.salaryExpected ? Number(formData.salaryExpected) : null,
@@ -451,6 +456,11 @@ const RegisterWorkerPage = () => {
                     className="w-full text-sm px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-emerald-500 focus:border-emerald-500"
                   />
                 </div>
+                <RegistrationLocation
+                  value={formData.mapLocation}
+                  onChange={value => handleInputChange('mapLocation', value)}
+                  error={errors.mapLocation}
+                />
               </div>
             )}
 
